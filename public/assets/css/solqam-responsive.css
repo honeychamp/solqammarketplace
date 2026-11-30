@@ -46,9 +46,9 @@ table { max-width: 100%; }
 .solqam-topbar .solqam-topbar-links::-webkit-scrollbar { display: none; }
 
 .brand-badge-logo img {
-    height: 48px;
+    height: 54px;
     width: auto;
-    max-width: 160px;
+    max-width: 230px;
     object-fit: contain;
 }
 
@@ -172,7 +172,7 @@ table { max-width: 100%; }
     }
     .solqam-topbar .container { padding-left: 0; padding-right: 0; }
     .solqam-topbar-sep { display: none !important; }
-    .brand-badge-logo img { height: 36px; max-width: 120px; }
+    .brand-badge-logo img { height: 44px; max-width: 170px; }
     .solqam-main-nav .container { padding-left: 12px; padding-right: 12px; }
     .solqam-search-btn span { display: none; }
     .solqam-search-btn { padding: 0.55rem 0.85rem; min-width: 44px; justify-content: center; }
@@ -232,7 +232,7 @@ table { max-width: 100%; }
 /* Tablet */
 @media (min-width: 768px) and (max-width: 991.98px) {
     .container { padding-left: 20px; padding-right: 20px; }
-    .brand-badge-logo img { height: 42px; }
+    .brand-badge-logo img { height: 50px; max-width: 210px; }
     .hero-slider-card { min-height: 280px; }
     .sf-hero-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .sf-rail, .sf-rail.sf-rail-compact { grid-template-columns: 1fr 1fr; }

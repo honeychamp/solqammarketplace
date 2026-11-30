@@ -12,8 +12,8 @@
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-    <link rel="stylesheet" href="<?= base_url('assets/css/solqam-premium.css') ?>?v=20261113t">
-    <link rel="stylesheet" href="<?= base_url('assets/css/solqam-responsive.css') ?>?v=20261113t">
+    <link rel="stylesheet" href="<?= base_url('assets/css/solqam-premium.css') ?>?v=20261130b">
+    <link rel="stylesheet" href="<?= base_url('assets/css/solqam-responsive.css') ?>?v=20261130b">
     <?php if (is_file(APPPATH . 'Views/partials/marketing_tags.php')): ?>
         <?= view('partials/marketing_tags') ?>
     <?php endif; ?>
@@ -50,9 +50,9 @@ $showMobileTab = $tabUriEarly !== 'checkout' && ! str_starts_with($tabUriEarly, 
     <!-- Main Navigation Header (Daraz Class) -->
     <header class="solqam-main-nav sticky-top py-2">
         <div class="container">
-        <div class="sf-header-row d-flex align-items-center gap-2 gap-lg-3">
+        <div class="sf-header-row d-flex gap-2 gap-lg-3">
                 <!-- Brand Logo: SOLQAM -->
-                <div class="flex-shrink-0">
+                <div class="flex-shrink-0 sf-header-brand">
                     <a class="brand-badge-logo" href="<?= site_url('/') ?>" title="Solqam Marketplace">
                         <img src="<?= base_url('assets/images/solqam-logo.svg') ?>?v=20261005c" alt="Solqam Marketplace" class="d-none d-sm-block">
                         <img src="<?= base_url('assets/images/solqam-logo.svg') ?>?v=20261005c" alt="Solqam Marketplace" class="d-sm-none">
@@ -84,7 +84,7 @@ $showMobileTab = $tabUriEarly !== 'checkout' && ! str_starts_with($tabUriEarly, 
                 </div>
 
                 <!-- User Actions & Cart -->
-                <div class="flex-shrink-0">
+                <div class="flex-shrink-0 sf-header-actions">
                     <?php
                     $nav = header_nav_state();
                     $user = $nav['user'];

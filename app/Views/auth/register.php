@@ -16,7 +16,7 @@ $shopTypes    = \App\Services\Card\SolqamGeoCatalog::merchantCategories();
         <div class="col-md-8 col-lg-7">
             <div class="card shadow-sm border-0 rounded-4 p-4 p-md-5 bg-white">
                 <div class="text-center mb-4">
-                    <img src="<?= base_url('assets/images/solqam-logo.svg') ?>?v=20261005c" alt="Solqam Marketplace" height="72" class="mb-3">
+                    <img src="<?= base_url('assets/images/solqam-logo.svg') ?>?v=20261005c" alt="Solqam Marketplace" height="44" class="mb-2">
                     <h3 class="fw-bold text-dark mb-1">Join SOLQAM Marketplace</h3>
                     <p class="text-secondary small">Pakistan's premier multi-vendor e-commerce platform</p>
                 </div>
@@ -48,8 +48,8 @@ $shopTypes    = \App\Services\Card\SolqamGeoCatalog::merchantCategories();
                     </div>
                     <ul class="mb-0 ps-3 small" id="validationAlertList">
                         <?php foreach ($fieldErrors as $error): ?>
-                            <li><?= esc($error) ?></li>
-                        <?php endforeach; ?>
+                                <li><?= esc($error) ?></li>
+                            <?php endforeach; ?>
                         <?php if ($formError): ?>
                             <li><?= esc($formError) ?></li>
                         <?php endif; ?>

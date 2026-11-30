@@ -146,6 +146,32 @@
         }
     }
 
+    function searchTokens() {
+        const q = (search && search.value ? search.value : '').trim().toLowerCase();
+        if (q === '') return [];
+        return q.split(/[\s,\/]+/).filter(function (t) { return t.length > 0; });
+    }
+
+    function applyClientFilter() {
+        const toks = searchTokens();
+        searchableBlocks().forEach(function (el) {
+            if (toks.length === 0) {
+                el.classList.remove('hub-search-hide');
+                return;
+            }
+            const hay = haystack(el);
+            let ok = true;
+            for (let i = 0; i < toks.length; i++) {
+                if (hay.indexOf(toks[i]) === -1) {
+                    ok = false;
+                    break;
+                }
+            }
+            el.classList.toggle('hub-search-hide', !ok);
+        });
+        applySearchHint();
+    }
+
     function applySearchHint() {
         const q = (search && search.value ? search.value : '').trim();
         if (q === '') {
@@ -153,7 +179,7 @@
             hint.textContent = '';
         } else {
             hint.classList.remove('d-none');
-            hint.textContent = 'Showing matches from every page for “' + q + '”';
+            hint.textContent = 'Showing matches for “' + q + '”';
         }
         paintTotal();
     }
@@ -161,9 +187,9 @@
     function submitHubSearch() {
         const form = document.getElementById('hubPageSearchForm');
         if (!form || !search) return;
+        applyClientFilter();
         const next = search.value.trim();
         if (next === urlQ()) {
-            applySearchHint();
             return;
         }
         form.submit();
@@ -344,24 +370,14 @@
     }
 
     if (search) {
-        let timer = null;
-        search.addEventListener('input', function () {
-            clearTimeout(timer);
-            timer = setTimeout(submitHubSearch, 400);
-        });
+        search.addEventListener('input', applyClientFilter);
         search.addEventListener('keydown', function (e) {
             if (e.key === 'Escape') {
                 search.value = '';
-                clearTimeout(timer);
-                submitHubSearch();
-            }
-            if (e.key === 'Enter') {
-                e.preventDefault();
-                clearTimeout(timer);
-                submitHubSearch();
+                applyClientFilter();
             }
         });
-        applySearchHint();
+        applyClientFilter();
     }
     if (exportBtn) {
         exportBtn.addEventListener('click', downloadExcel);
