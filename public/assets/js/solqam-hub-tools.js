@@ -31,6 +31,92 @@
     });
 })();
 
+(function hubSidebarNavSearch() {
+    var sidebar = document.querySelector('.hub-app .solqam-sidebar');
+    var input = document.getElementById('hubNavSearch');
+    var clearBtn = document.getElementById('hubNavSearchClear');
+    var scroller = document.querySelector('.hub-app .sidebar-scroll');
+    if (!sidebar || !input || !scroller) {
+        return;
+    }
+    var nodes = Array.prototype.slice.call(scroller.querySelectorAll('.hub-nav-label, .nav-item'));
+    var empty = document.createElement('p');
+    empty.className = 'hub-nav-empty d-none mb-0';
+    empty.textContent = 'No menu item matches.';
+    scroller.appendChild(empty);
+
+    var apply = function () {
+        var q = (input.value || '').trim().toLowerCase();
+        if (clearBtn) {
+            clearBtn.classList.toggle('d-none', q === '');
+        }
+        var visibleItems = 0;
+        nodes.forEach(function (node) {
+            if (!node.classList.contains('nav-item')) {
+                return;
+            }
+            var labelEl = node.querySelector('.label');
+            var label = ((labelEl && labelEl.textContent) || node.textContent || '').replace(/\s+/g, ' ').trim().toLowerCase();
+            var href = '';
+            var link = node.querySelector('a[href]');
+            if (link) {
+                href = (link.getAttribute('href') || '').toLowerCase();
+            }
+            var match = q === '' || label.indexOf(q) !== -1 || href.indexOf(q) !== -1;
+            node.classList.toggle('hub-nav-filtered-out', !match);
+            if (match) {
+                visibleItems += 1;
+            }
+        });
+        var pendingLabel = null;
+        var sectionHasMatch = false;
+        var flushLabel = function () {
+            if (pendingLabel) {
+                pendingLabel.classList.toggle('hub-nav-filtered-out', q !== '' && !sectionHasMatch);
+            }
+        };
+        nodes.forEach(function (node) {
+            if (node.classList.contains('hub-nav-label')) {
+                flushLabel();
+                pendingLabel = node;
+                sectionHasMatch = false;
+                return;
+            }
+            if (!node.classList.contains('hub-nav-filtered-out')) {
+                sectionHasMatch = true;
+            }
+        });
+        flushLabel();
+        empty.classList.toggle('d-none', q === '' || visibleItems > 0);
+        if (q !== '') {
+            scroller.scrollTop = 0;
+        }
+    };
+
+    input.addEventListener('input', apply);
+    input.addEventListener('search', apply);
+    if (clearBtn) {
+        clearBtn.addEventListener('click', function () {
+            input.value = '';
+            apply();
+            input.focus();
+        });
+    }
+    input.addEventListener('keydown', function (e) {
+        if (e.key !== 'Enter') {
+            return;
+        }
+        e.preventDefault();
+        var hits = nodes.filter(function (node) {
+            return node.classList.contains('nav-item') && !node.classList.contains('hub-nav-filtered-out');
+        });
+        var link = hits.length ? hits[0].querySelector('a[href]') : null;
+        if (link) {
+            link.click();
+        }
+    });
+})();
+
 (function persistHubSidebarScroll() {
     var el = document.querySelector('.hub-app .sidebar-scroll');
     if (!el) {

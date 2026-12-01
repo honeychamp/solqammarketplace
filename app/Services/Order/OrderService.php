@@ -67,8 +67,8 @@ class OrderService
         array $payLater = []
     ): array {
         $allowedPayments = ['cod', 'payfast', 'wallet', 'pay_later'];
-        if ($paymentMethod === 'jazzcash' || $paymentMethod === 'easypaisa' || $paymentMethod === 'card') {
-            $paymentMethod = 'payfast';
+        if ($paymentMethod === 'jazzcash' || $paymentMethod === 'easypaisa' || $paymentMethod === 'card' || $paymentMethod === 'delivery_prepaid') {
+            $paymentMethod = $paymentMethod === 'delivery_prepaid' ? 'cod' : 'payfast';
         }
         if (!in_array($paymentMethod, $allowedPayments, true)) {
             throw new RuntimeException('Invalid payment method.');
@@ -127,9 +127,16 @@ class OrderService
             $couponDiscount = (float) $applied['discount'];
         }
 
-        $goodsAfterDiscount = max(0.0, $totalAmount - $couponDiscount);
+        $goodsAfterCoupon = max(0.0, $totalAmount - $couponDiscount);
         $walletBalance = $this->walletService->getBalance($userId);
         $deliveryArrears = $this->walletService->getOutstandingDebt($userId);
+
+        $prepaidKind = 'none';
+        $prepaidDiscount = 0.0;
+        $advanceGift = 0.0;
+        $codRemainder = 0.0;
+
+        $goodsAfterDiscount = $goodsAfterCoupon;
         $payableBeforeWallet = $goodsAfterDiscount + $shippingAmount + $deliveryArrears + $giftWrapAmount;
 
         $walletAmountUsed = 0.0;
@@ -178,6 +185,9 @@ class OrderService
         }
         $commissionAmount = round($commissionAmount, 2);
         $commissionRate = $sellerGoods > 0 ? round($weightedRate / $sellerGoods, 2) : 0.0;
+        if ($prepaidDiscount > 0 && $totalAmount > 0) {
+            $cashbackTotal = $cashbackTotal * ($goodsAfterDiscount / $totalAmount);
+        }
         $cashbackTotal = round($cashbackTotal, 2);
         $orderNumber = 'T' . strtoupper(bin2hex(random_bytes(5)));
 
@@ -189,7 +199,7 @@ class OrderService
                 'user_id'            => $userId,
                 'address_id'         => $addressId,
                 'total_amount'       => $totalAmount,
-                'discount_amount'    => $couponDiscount,
+                'discount_amount'    => round($couponDiscount + $prepaidDiscount, 2),
                 'shipping_amount'    => $shippingAmount,
                 'delivery_arrears'   => $deliveryArrears,
                 'coupon_id'          => $couponId,
@@ -206,6 +216,10 @@ class OrderService
                 'notes'              => $notes,
                 'gift_wrap_amount'   => $giftWrapAmount,
                 'gift_hide_price'    => $giftHidePrice,
+                'prepaid_kind'       => $prepaidKind === 'none' ? null : $prepaidKind,
+                'prepaid_discount_amount' => round($prepaidDiscount, 2),
+                'advance_gift_amount' => round($advanceGift, 2),
+                'cod_remainder'      => round($codRemainder, 2),
             ]));
             if ((int) $orderId <= 0) {
                 throw new RuntimeException($this->dbError('Order could not be saved.'));
@@ -365,7 +379,7 @@ class OrderService
                 ]);
             }
 
-            if ($paymentStatus === 'paid' && ! in_array($paymentMethod, ['cod', 'pay_later'], true)) {
+            if ($paymentStatus === 'paid' && $prepaidKind !== 'delivery' && ! in_array($paymentMethod, ['cod', 'pay_later', 'delivery_prepaid'], true)) {
                 $this->settleSellerFunds((int) $orderId, 'online');
             }
 
@@ -484,11 +498,13 @@ class OrderService
         ]);
 
         $order = $this->orderModel->find((int) $payment['order_id']);
-        if ($order && $order['status'] === 'placed') {
-            $this->orderModel->update((int) $order['id'], ['status' => 'confirmed']);
+        $prepaidKind = (string) ($order['prepaid_kind'] ?? '');
+        if ($prepaidKind !== 'delivery') {
+            if ($order && $order['status'] === 'placed') {
+                $this->orderModel->update((int) $order['id'], ['status' => 'confirmed']);
+            }
+            $this->settleSellerFunds((int) $payment['order_id'], 'online');
         }
-
-        $this->settleSellerFunds((int) $payment['order_id'], 'online');
         if ($order) {
             $buyer = (new UserModel())->find((int) $order['user_id']);
             SmsNotifier::paymentConfirmed(
@@ -1541,8 +1557,9 @@ class OrderService
      * @param array<int,int> $quantities item_id => qty (0 removes)
      * @param list<int>      $allowedSellerIds
      * @param array<int, array{wrap?:bool,hide?:bool,message?:?string}> $giftIn
+     * @param string|null    $callOffer none|delivery|full — set on confirmation call
      */
-    public function editPlacedOrder(int $orderId, array $quantities, array $addressIn, string $notes, array $allowedSellerIds = [], bool $adminOverride = false, array $giftIn = []): void
+    public function editPlacedOrder(int $orderId, array $quantities, array $addressIn, string $notes, array $allowedSellerIds = [], bool $adminOverride = false, array $giftIn = [], ?string $callOffer = null): void
     {
         $order = $this->orderModel->find($orderId);
         if (! $order) {
@@ -1690,9 +1707,21 @@ class OrderService
             $quote = $this->shippingService->quote($addr['city'] ?? null, $addr['province'] ?? null, $goods);
             $ship = (float) ($quote['amount'] ?? 0);
             $coupon = min((float) ($order['coupon_discount'] ?? 0), $goods);
+            $applied = $this->applyCallPrepaidOffer($order, $callOffer, $ship);
+            $prepaidKind = $applied['kind'];
+            $advanceGift = $applied['gift'];
+            $prepaidDiscount = 0.0;
+            if ($prepaidKind === 'full') {
+                $prepaidDiscount = function_exists('prepaid_full_discount_amount')
+                    ? prepaid_full_discount_amount($goods)
+                    : round($goods * 0.20, 2);
+            }
+            if ($prepaidDiscount > 0 && $goods > 0) {
+                $cbT = $cbT * (max(0.0, $goods - $prepaidDiscount) / $goods);
+            }
             $arrears = (float) ($order['delivery_arrears'] ?? 0);
             $wallet = (float) ($order['wallet_amount_used'] ?? 0);
-            $beforeWallet = max(0.0, $goods - $coupon) + $ship + $arrears + $gift;
+            $beforeWallet = max(0.0, $goods - $coupon - $prepaidDiscount) + $ship + $arrears + $gift;
             if ($wallet > $beforeWallet + 0.009) {
                 $refund = round($wallet - $beforeWallet, 2);
                 if ($refund > 0) {
@@ -1708,9 +1737,16 @@ class OrderService
             }
             $final = max(0.0, round($beforeWallet - $wallet, 2));
             $avgRate = $sellerGoods > 0 ? round(($commT / $sellerGoods) * 100, 2) : 0.0;
+            $codRemainder = 0.0;
+            if ($prepaidKind === 'delivery') {
+                $walletOnShip = min($wallet, $ship);
+                $final = max(0.0, round($ship - $walletOnShip, 2));
+                $codRemainder = max(0.0, round($goods - $coupon + $gift + $arrears - ($wallet - $walletOnShip), 2));
+            }
 
-            $this->orderModel->update($orderId, [
+            $editPayload = [
                 'total_amount'       => round($goods, 2),
+                'discount_amount'    => round($coupon + $prepaidDiscount, 2),
                 'gift_wrap_amount'   => round($gift, 2),
                 'gift_hide_price'    => $giftHideOrder,
                 'shipping_amount'    => round($ship, 2),
@@ -1721,7 +1757,13 @@ class OrderService
                 'commission_rate'    => $avgRate,
                 'cashback_amount'    => round($cbT, 2),
                 'notes'              => $notes,
-            ]);
+                'prepaid_kind'       => $prepaidKind !== '' ? $prepaidKind : null,
+                'prepaid_discount_amount' => round($prepaidDiscount, 2),
+                'advance_gift_amount' => round($advanceGift, 2),
+                'cod_remainder'      => round($codRemainder, 2),
+            ];
+            $this->orderModel->update($orderId, $this->onlyTableColumns('orders', $editPayload));
+            $this->syncPendingPaymentForCallOffer($orderId, $prepaidKind, $final);
 
             $this->resplitShipmentShipping($orderId, $ship, $freshItems);
             if ($adminOverride && in_array($status, ['confirmed', 'shipped', 'delivered'], true)) {
@@ -1739,6 +1781,93 @@ class OrderService
         if (! $this->db->transStatus()) {
             throw new RuntimeException('The order could not be saved. Please try again.');
         }
+    }
+
+    /**
+     * @return array{kind:string,gift:float}
+     */
+    protected function applyCallPrepaidOffer(array $order, ?string $callOffer, float $ship): array
+    {
+        $currentKind = (string) ($order['prepaid_kind'] ?? '');
+        if ($currentKind !== 'delivery' && $currentKind !== 'full') {
+            $currentKind = '';
+        }
+        $gift = (float) ($order['advance_gift_amount'] ?? 0);
+
+        if ($callOffer === null || $callOffer === '') {
+            return ['kind' => $currentKind, 'gift' => $currentKind === 'delivery' ? $gift : 0.0];
+        }
+
+        $offer = in_array($callOffer, ['none', 'delivery', 'full'], true) ? $callOffer : 'none';
+        $paid = $this->latestPaymentIsPaid((int) ($order['id'] ?? 0));
+        $nextKind = $offer === 'none' ? '' : $offer;
+        if ($paid && $nextKind !== $currentKind) {
+            throw new RuntimeException('Payment is already collected. Do not change the call offer after payment.');
+        }
+
+        if ($offer === 'delivery') {
+            if ($ship <= 0.009) {
+                throw new RuntimeException('Delivery is free on this order, so the delivery-advance gift does not apply. Use full payment (20% off) or keep COD.');
+            }
+            if ($currentKind !== 'delivery' || $gift < 1) {
+                $range = function_exists('prepaid_delivery_gift_range') ? prepaid_delivery_gift_range() : [300, 500];
+                $gift = (float) random_int((int) $range[0], (int) $range[1]);
+            }
+
+            return ['kind' => 'delivery', 'gift' => $gift];
+        }
+
+        if ($offer === 'full') {
+            return ['kind' => 'full', 'gift' => 0.0];
+        }
+
+        return ['kind' => '', 'gift' => 0.0];
+    }
+
+    protected function latestPaymentIsPaid(int $orderId): bool
+    {
+        if ($orderId < 1) {
+            return false;
+        }
+        try {
+            if (! $this->db->tableExists('payments')) {
+                return false;
+            }
+        } catch (\Throwable $e) {
+            return false;
+        }
+        $pay = $this->paymentModel->where('order_id', $orderId)->orderBy('id', 'DESC')->first();
+
+        return $pay && strtolower((string) ($pay['status'] ?? '')) === 'paid';
+    }
+
+    protected function syncPendingPaymentForCallOffer(int $orderId, string $prepaidKind, float $amount): void
+    {
+        try {
+            if (! $this->db->tableExists('payments')) {
+                return;
+            }
+        } catch (\Throwable $e) {
+            return;
+        }
+        $pay = $this->paymentModel->where('order_id', $orderId)->orderBy('id', 'DESC')->first();
+        if (! $pay || strtolower((string) ($pay['status'] ?? '')) === 'paid') {
+            return;
+        }
+        $method = (string) ($pay['payment_method'] ?? 'cod');
+        if ($prepaidKind === 'delivery') {
+            $method = 'delivery_prepaid';
+        } elseif ($prepaidKind === 'full') {
+            if (! in_array($method, ['payfast', 'jazzcash', 'easypaisa', 'card', 'wallet'], true)) {
+                $method = config('Payments')->payfastReady() ? 'payfast' : $method;
+            }
+        } elseif ($method === 'delivery_prepaid') {
+            $method = 'cod';
+        }
+        $this->paymentModel->update((int) $pay['id'], $this->onlyTableColumns('payments', [
+            'amount'         => round($amount, 2),
+            'payment_method' => $method,
+        ]));
     }
 
     protected function adjustStock(array $item, int $delta): void
@@ -1810,10 +1939,12 @@ class OrderService
 
     protected function assertCodFraudLimit(int $userId, string $paymentMethod, int $addressId): void
     {
-        if ($paymentMethod !== 'cod') {
+        if (! in_array($paymentMethod, ['cod', 'delivery_prepaid'], true)) {
             return;
         }
-        $max = \App\Services\Platform\SettingService::int('cod_max_open', 5);
+        // Customer may place another order (different product) while a parcel is still open.
+        // Keep only a high spam cap.
+        $max = max(20, \App\Services\Platform\SettingService::int('cod_max_open', 5));
         $open = $this->db->table('orders')
             ->join('payments', 'payments.order_id = orders.id', 'left')
             ->where('orders.user_id', $userId)

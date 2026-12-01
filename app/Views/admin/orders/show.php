@@ -84,6 +84,7 @@ foreach ($order['items'] ?? [] as $it) {
             <?= csrf_field() ?>
             <?php if ($fromMine): ?><input type="hidden" name="mine" value="1"><?php endif; ?>
             <h5 class="fw-bold mb-3">Edit order <span class="badge text-bg-light ms-1"><?= esc(ucfirst($orderStatus)) ?></span></h5>
+            <p class="small text-muted mb-3">Customer placed <strong>1 piece</strong> per product. On the confirmation call, ask if they want more, then raise Qty here (max 99) and Save before Confirm.</p>
             <div class="table-responsive mb-3">
                 <table class="table align-middle">
                     <thead class="table-light small">
@@ -149,8 +150,9 @@ foreach ($order['items'] ?? [] as $it) {
                     <textarea class="form-control form-control-sm" name="notes" rows="2"><?= esc($order['notes'] ?? '') ?></textarea>
                 </div>
             </div>
+            <?= view('partials/order_call_prepaid', ['order' => $order]) ?>
             <button type="submit" class="btn btn-outline-dark rounded-pill px-4">Save changes</button>
-            <span class="small text-muted ms-2">Call: uncheck to cancel wrap, or tick Add gift wrap if they asked now. Totals and fees are recalculated.</span>
+            <span class="small text-muted ms-2">Call: apply gift / 20% only after they agree, then Save, then Confirm.</span>
         </form>
         <div class="d-flex flex-wrap gap-2 mb-4">
             <?php if ($canConfirmCall): ?>
@@ -280,6 +282,15 @@ foreach ($order['items'] ?? [] as $it) {
         <div class="card-custom p-4 mb-4">
             <h5 class="fw-bold mb-3 border-bottom pb-2">Money</h5>
             <div class="d-flex justify-content-between mb-2"><span class="text-secondary">Gross (goods)</span><span>Rs. <?= number_format((float) $order['total_amount'], 2) ?></span></div>
+            <?php if ((float) ($order['prepaid_discount_amount'] ?? 0) > 0): ?>
+            <div class="d-flex justify-content-between mb-2 text-success"><span>Advance pay 20% off</span><span>− Rs. <?= number_format((float) $order['prepaid_discount_amount'], 2) ?></span></div>
+            <?php endif; ?>
+            <?php if ((float) ($order['advance_gift_amount'] ?? 0) > 0): ?>
+            <div class="alert alert-warning py-2 small my-2">Pack surprise gift: <strong>Rs. <?= number_format((float) $order['advance_gift_amount'], 0) ?></strong> (delivery-advance offer on the call)</div>
+            <?php endif; ?>
+            <?php if ((float) ($order['cod_remainder'] ?? 0) > 0): ?>
+            <div class="d-flex justify-content-between mb-2"><span class="text-secondary">Collect on delivery</span><span>Rs. <?= number_format((float) $order['cod_remainder'], 2) ?></span></div>
+            <?php endif; ?>
             <?php if ((float) ($order['gift_wrap_amount'] ?? 0) > 0): ?>
             <div class="d-flex justify-content-between mb-2"><span class="text-secondary">Gift wrap</span><span>Rs. <?= number_format((float) $order['gift_wrap_amount'], 2) ?></span></div>
             <?php endif; ?>

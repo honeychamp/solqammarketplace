@@ -221,7 +221,7 @@ class GuestCheckoutService
             }
             $exist = $q->get()->getRowArray();
             if ($exist) {
-                $upd = ['quantity' => (int) $exist['quantity'] + (int) $row['quantity']];
+                $upd = ['quantity' => function_exists('customer_max_line_qty') ? customer_max_line_qty() : 1];
                 if (! empty($row['gift_wrap'])) {
                     $upd['gift_wrap'] = 1;
                     if (! empty($row['gift_message'])) {
@@ -235,6 +235,7 @@ class GuestCheckoutService
             } else {
                 unset($row['id']);
                 $row['cart_id'] = $toCartId;
+                $row['quantity'] = function_exists('customer_max_line_qty') ? customer_max_line_qty() : 1;
                 $db->table('cart_items')->insert($row);
             }
         }

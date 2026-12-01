@@ -71,6 +71,15 @@ $giftTotal = (float) ($order['gift_wrap_amount'] ?? 0);
         <?php if ((float) ($order['coupon_discount'] ?? 0) > 0): ?>
             <div class="mb-1">Coupon<?= ! empty($order['coupon_code']) ? ' (' . esc($order['coupon_code']) . ')' : '' ?>: − Rs. <?= number_format((float) $order['coupon_discount'], 0) ?></div>
         <?php endif; ?>
+        <?php if ((float) ($order['prepaid_discount_amount'] ?? 0) > 0): ?>
+            <div class="mb-1 text-success">Paid in advance — 20% off products: − Rs. <?= number_format((float) $order['prepaid_discount_amount'], 0) ?></div>
+        <?php endif; ?>
+        <?php if ((float) ($order['advance_gift_amount'] ?? 0) > 0): ?>
+            <div class="alert alert-warning py-2 px-3 small my-2 mb-2"><strong>PACK SURPRISE GIFT:</strong> Rs. <?= number_format((float) $order['advance_gift_amount'], 0) ?> (delivery-advance offer on the call)</div>
+        <?php endif; ?>
+        <?php if ((float) ($order['cod_remainder'] ?? 0) > 0): ?>
+            <div class="mb-1"><strong>Collect on delivery:</strong> Rs. <?= number_format((float) $order['cod_remainder'], 0) ?></div>
+        <?php endif; ?>
         <div class="mb-1"><strong>Buyer pays now:</strong> Rs. <?= number_format($payable, 0) ?></div>
         <?php if ((float) ($order['pay_later_wallet'] ?? 0) > 0): ?>
             <div class="mb-1">Pay later on wallet: Rs. <?= number_format((float) $order['pay_later_wallet'], 0) ?><?= ! empty($order['pay_later_cleared']) ? ' (cleared)' : '' ?></div>

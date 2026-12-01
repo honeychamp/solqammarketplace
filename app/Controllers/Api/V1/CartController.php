@@ -49,7 +49,7 @@ class CartController extends BaseApiController
     {
         $input = $this->request->getJSON(true) ?? $this->request->getPost();
         $productId = (int) ($input['product_id'] ?? 0);
-        $quantity  = max(1, (int) ($input['quantity'] ?? 1));
+        $quantity  = clamp_customer_line_qty(max(1, (int) ($input['quantity'] ?? 1)));
 
         $product = $this->productModel->find($productId);
         if (!$product || $product['status'] !== 'active') {
@@ -66,9 +66,8 @@ class CartController extends BaseApiController
             ->first();
 
         if ($existing) {
-            $newQty = $existing['quantity'] + $quantity;
             $this->cartItemModel->update($existing['id'], [
-                'quantity'   => $newQty,
+                'quantity'   => customer_max_line_qty(),
                 'unit_price' => $product['price'],
             ]);
         } else {
@@ -113,11 +112,7 @@ class CartController extends BaseApiController
         if ($quantity <= 0) {
             $this->cartItemModel->delete($itemId);
         } else {
-            $product = $this->productModel->find($item['product_id']);
-            if ($quantity > $product['stock']) {
-                $quantity = $product['stock'];
-            }
-            $this->cartItemModel->update($itemId, ['quantity' => $quantity]);
+            $this->cartItemModel->update($itemId, ['quantity' => clamp_customer_line_qty($quantity) ?: customer_max_line_qty()]);
         }
 
         return $this->index();

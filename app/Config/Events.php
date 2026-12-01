@@ -71,6 +71,11 @@ Events::on('post_controller_constructor', static function (): void {
         log_message('error', 'Card network schema: ' . $e->getMessage());
     }
     try {
+        \App\Services\Platform\SchemaHeal::ensurePrepaidOffers();
+    } catch (\Throwable $e) {
+        log_message('error', 'Prepaid offers schema: ' . $e->getMessage());
+    }
+    try {
         if (class_exists(\App\Services\Marketing\MarketingService::class)) {
             \App\Services\Marketing\MarketingService::pageViewIfStorefront();
         }

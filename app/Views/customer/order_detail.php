@@ -192,6 +192,21 @@
                 </div>
                 <?php endif; ?>
 
+                <?php if ((float) ($order['prepaid_discount_amount'] ?? 0) > 0): ?>
+                    <div class="d-flex justify-content-between mb-2 text-success">
+                        <span>Paid in advance — 20% off products</span>
+                        <span class="fw-bold">- Rs. <?= number_format((float) $order['prepaid_discount_amount'], 2) ?></span>
+                    </div>
+                <?php endif; ?>
+                <?php if ((float) ($order['advance_gift_amount'] ?? 0) > 0): ?>
+                    <div class="alert alert-success py-2 small">A surprise gift is packed with this order because delivery was paid in advance.</div>
+                <?php endif; ?>
+                <?php if ((float) ($order['cod_remainder'] ?? 0) > 0): ?>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-secondary">Pay on delivery (products)</span>
+                        <span class="fw-bold text-dark">Rs. <?= number_format((float) $order['cod_remainder'], 2) ?></span>
+                    </div>
+                <?php endif; ?>
                 <?php if ($order['wallet_amount_used'] > 0): ?>
                     <div class="d-flex justify-content-between mb-2 text-success">
                         <span>Wallet Ledger Applied</span>

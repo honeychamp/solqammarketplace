@@ -10,7 +10,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-    <link rel="stylesheet" href="<?= base_url('assets/css/solqam-premium.css') ?>?v=20261113t">
+    <link rel="stylesheet" href="<?= base_url('assets/css/solqam-premium.css') ?>?v=20261201n">
     <link rel="stylesheet" href="<?= base_url('assets/css/solqam-responsive.css') ?>?v=20261113t">
 </head>
 <body class="hub-app seller-hub">
@@ -38,6 +38,7 @@
         </div>
         </div>
 
+        <?= view('partials/hub_nav_search') ?>
         <div class="sidebar-scroll">
             <div class="hub-nav-label">Workspace</div>
         <ul class="nav nav-pills flex-column mb-auto">
@@ -219,7 +220,7 @@
     </main>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-<script src="<?= base_url('assets/js/solqam-hub-tools.js') ?>?v=20261130s"></script>
+<script src="<?= base_url('assets/js/solqam-hub-tools.js') ?>?v=20261201n"></script>
 <?= $this->renderSection('scripts') ?>
 </body>
 </html>

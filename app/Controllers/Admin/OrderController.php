@@ -265,7 +265,8 @@ class OrderController extends BaseController
                     $sellerIds[$sid] = $sid;
                 }
             }
-            $this->orderService->editPlacedOrder((int) $id, $quantities, $address, $notes, array_values($sellerIds), true, $giftIn);
+            $callOffer = (string) $this->request->getPost('call_offer');
+            $this->orderService->editPlacedOrder((int) $id, $quantities, $address, $notes, array_values($sellerIds), true, $giftIn, $callOffer);
 
             return $this->redirectAfterHub($back, 'success', 'Order updated. Totals, shipping and commission were recalculated.');
         } catch (\Throwable $e) {

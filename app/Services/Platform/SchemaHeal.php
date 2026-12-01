@@ -137,6 +137,39 @@ class SchemaHeal
         }
     }
 
+    public static function ensurePrepaidOffers(): void
+    {
+        $cacheDir = rtrim(WRITEPATH, '/\\') . DIRECTORY_SEPARATOR . 'cache';
+        if (! is_dir($cacheDir)) {
+            @mkdir($cacheDir, 0755, true);
+        }
+        $marker = $cacheDir . DIRECTORY_SEPARATOR . 'schema_heal_prepaid_offers';
+        if (is_file($marker)) {
+            return;
+        }
+        try {
+            $db    = \Config\Database::connect();
+            $forge = \Config\Database::forge();
+            self::healPrepaidOffers($db, $forge);
+            @file_put_contents($marker, (string) time());
+        } catch (\Throwable $e) {
+            log_message('error', 'SchemaHeal prepaid offers: ' . $e->getMessage());
+        }
+    }
+
+    protected static function healPrepaidOffers($db, $forge): void
+    {
+        $dec = ['type' => 'DECIMAL', 'constraint' => '12,2', 'default' => '0.00', 'null' => false];
+        self::addColumn($db, $forge, 'orders', 'prepaid_kind', [
+            'type'       => 'VARCHAR',
+            'constraint' => 20,
+            'null'       => true,
+        ]);
+        self::addColumn($db, $forge, 'orders', 'prepaid_discount_amount', $dec);
+        self::addColumn($db, $forge, 'orders', 'advance_gift_amount', $dec);
+        self::addColumn($db, $forge, 'orders', 'cod_remainder', $dec);
+    }
+
     public static function run(): void
     {
         static $ran = false;

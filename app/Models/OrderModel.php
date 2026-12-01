@@ -36,6 +36,10 @@ class OrderModel extends Model
         'courier',
         'gift_wrap_amount',
         'gift_hide_price',
+        'prepaid_kind',
+        'prepaid_discount_amount',
+        'advance_gift_amount',
+        'cod_remainder',
     ];
 
     protected $useTimestamps = true;

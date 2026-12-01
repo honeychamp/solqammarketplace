@@ -217,12 +217,12 @@ $soldCount = (int) ($product['sold_count'] ?? 0);
                     </div>
                     <?php endif; ?>
 
-                    <div class="pdp-meta-row align-items-center">
+                    <div class="pdp-meta-row align-items-start">
                         <span class="pdp-meta-label">Quantity</span>
-                        <div class="input-group" style="max-width: 160px;">
-                            <button class="btn btn-outline-secondary" type="button" onclick="const q=document.getElementById('qtyInput'); if(q.value>1) q.value--;">-</button>
-                            <input type="number" id="qtyInput" name="quantity" class="form-control text-center fw-bold" value="1" min="1" max="99">
-                            <button class="btn btn-outline-secondary" type="button" onclick="const q=document.getElementById('qtyInput'); if(parseInt(q.value,10)<parseInt(q.max,10)) q.value++;">+</button>
+                        <div>
+                            <input type="hidden" id="qtyInput" name="quantity" value="1">
+                            <div class="fw-bold">1 piece</div>
+                            <div class="small text-muted">Qty is 1 for this product. Need more of the same? Confirm extra pieces on the call. You can order other products anytime — in this cart or after this order.</div>
                         </div>
                     </div>
 
@@ -651,15 +651,14 @@ $soldCount = (int) ($product['sold_count'] ?? 0);
             if (priceEl) priceEl.textContent = Math.round(p > 0 ? p : basePrice).toLocaleString();
             const st = parseInt(v.stock, 10) || 0;
             if (qty) {
-                qty.max = 99;
-                if (parseInt(qty.value, 10) < 1) qty.value = 1;
+                qty.value = 1;
             }
             if (stockHint) stockHint.textContent = st > 0 ? (st + ' in stock for this option') : 'Out of stock — you can still order this option';
             if (buyNowBtn) buyNowBtn.disabled = false;
             if (addCartBtn) addCartBtn.disabled = false;
             if (v.image) setMainImage(v.image);
         } else if (!variants.length) {
-            if (qty) qty.max = 99;
+            if (qty) qty.value = 1;
             if (stockHint) stockHint.textContent = baseStock > 0 ? '' : 'Out of stock — you can still Add to Cart or Buy Now';
             if (buyNowBtn) buyNowBtn.disabled = false;
             if (addCartBtn) addCartBtn.disabled = false;

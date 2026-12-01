@@ -69,7 +69,7 @@ class CartController extends BaseController
     public function add()
     {
         $productId = (int) $this->request->getPost('product_id');
-        $quantity  = max(1, (int) ($this->request->getPost('quantity') ?? 1));
+        $quantity  = clamp_customer_line_qty(max(1, (int) ($this->request->getPost('quantity') ?? 1)));
         $variantId = (int) ($this->request->getPost('variant_id') ?? 0) ?: null;
 
         $product = $this->productModel->find($productId);
@@ -84,7 +84,7 @@ class CartController extends BaseController
         $variants = $this->variantModel->forProduct($productId);
         if (! empty($variants)) {
             if (! $variantId) {
-                return redirect()->back()->with('error', 'Please choose a color and size.');
+                return redirect()->to('product/' . $productId)->with('error', 'Choose color / size, then add this product. Other products can still be ordered after you place this one.');
             }
             $variant = $this->variantModel->where('id', $variantId)->where('product_id', $productId)->first();
             if (! $variant) {
@@ -113,9 +113,8 @@ class CartController extends BaseController
         $existing = $existingQuery->first();
 
         if ($existing) {
-            $newQty = $existing['quantity'] + $quantity;
             $payload = [
-                'quantity'   => $newQty,
+                'quantity'   => customer_max_line_qty(),
                 'unit_price' => $unitPrice,
             ];
             if ($wantGift && $giftReady) {
@@ -160,11 +159,14 @@ class CartController extends BaseController
         ]);
 
         $buyNow = (string) $this->request->getPost('buy_now') === '1';
+        $qtyNote = $existing
+            ? 'This product is already in your cart (qty 1). Extra pieces can be confirmed on the call. You can still add other products.'
+            : 'Added (qty 1). Extra pieces can be confirmed on the call. After this order you can shop other products too.';
         if ($buyNow) {
-            return redirect()->to('/checkout')->with('success', 'Proceed to checkout.');
+            return redirect()->to('/checkout')->with('success', $qtyNote);
         }
 
-        return redirect()->to('/cart')->with('success', 'Added to cart!');
+        return redirect()->to('/cart')->with('success', $qtyNote);
     }
 
     public function update()
@@ -189,7 +191,7 @@ class CartController extends BaseController
                 }
                 $this->cartItemModel->delete($itemId);
             } else {
-                $this->cartItemModel->update($itemId, ['quantity' => max(1, min(99, $quantity))]);
+                $this->cartItemModel->update($itemId, ['quantity' => clamp_customer_line_qty($quantity) ?: customer_max_line_qty()]);
             }
         }
 

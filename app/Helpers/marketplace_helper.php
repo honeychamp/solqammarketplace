@@ -284,7 +284,33 @@ if (! function_exists('hub_stock_cell')) {
 if (!function_exists('is_online_gateway')) {
     function is_online_gateway(?string $method): bool
     {
-        return in_array((string) $method, ['payfast', 'jazzcash', 'easypaisa', 'card'], true);
+        return in_array((string) $method, ['payfast', 'jazzcash', 'easypaisa', 'card', 'delivery_prepaid'], true);
+    }
+}
+
+if (! function_exists('prepaid_full_discount_percent')) {
+    function prepaid_full_discount_percent(): float
+    {
+        return 20.0;
+    }
+}
+
+if (! function_exists('prepaid_delivery_gift_range')) {
+    /** @return array{0:int,1:int} */
+    function prepaid_delivery_gift_range(): array
+    {
+        return [300, 500];
+    }
+}
+
+if (! function_exists('prepaid_full_discount_amount')) {
+    function prepaid_full_discount_amount(float $goods): float
+    {
+        if ($goods <= 0) {
+            return 0.0;
+        }
+
+        return round($goods * (prepaid_full_discount_percent() / 100), 2);
     }
 }
 
@@ -293,6 +319,7 @@ if (! function_exists('payment_method_label')) {
     {
         return match ((string) $method) {
             'cod' => 'Cash on Delivery',
+            'delivery_prepaid' => 'Delivery paid in advance',
             'payfast', 'jazzcash', 'easypaisa', 'card' => 'Pay online (PayFast)',
             'wallet' => 'Wallet',
             'pay_later' => 'Pay later',
@@ -877,5 +904,24 @@ if (! function_exists('merchant_business_years')) {
         }
 
         return $years;
+    }
+}
+
+if (! function_exists('customer_max_line_qty')) {
+    /** Customer may place only this many units per product. Staff can raise qty after the confirmation call. */
+    function customer_max_line_qty(): int
+    {
+        return 1;
+    }
+}
+
+if (! function_exists('clamp_customer_line_qty')) {
+    function clamp_customer_line_qty(int $qty): int
+    {
+        if ($qty <= 0) {
+            return 0;
+        }
+
+        return min($qty, customer_max_line_qty());
     }
 }

@@ -71,8 +71,11 @@
             </div>
 
             <?php $canSellerEdit = ($pkgStatus === 'placed' && $fulfillBy !== 'admin'); ?>
+            <?php if ((float) ($order['advance_gift_amount'] ?? 0) > 0): ?>
+                <div class="alert alert-warning small mb-3"><strong>Pack surprise gift Rs. <?= number_format((float) $order['advance_gift_amount'], 0) ?></strong> — delivery-advance offer on the call.</div>
+            <?php endif; ?>
             <?php if ($canSellerEdit): ?>
-                <div class="alert alert-info small mb-3">After the call, save qty / address / gift wrap (add or cancel) first, then Confirm. Commission is not due until you confirm.</div>
+                <div class="alert alert-info small mb-3">Customer ordered <strong>1 piece</strong>. On the call, ask if they want more, raise Qty below, Save, then Confirm. Commission is not due until you confirm.</div>
             <?php endif; ?>
             <?php if (in_array($pkgStatus, ['placed', 'confirmed', 'shipped'], true) && ($shipment['fulfill_by'] ?? 'seller') !== 'admin'): ?>
                 <div class="p-3 bg-light rounded-3 border">
@@ -195,8 +198,9 @@
                     <textarea class="form-control form-control-sm" name="notes" rows="2"><?= esc($order['notes'] ?? '') ?></textarea>
                 </div>
             </div>
+            <?= view('partials/order_call_prepaid', ['order' => $order]) ?>
             <button type="submit" class="btn btn-outline-dark rounded-pill px-4">Save changes</button>
-            <span class="small text-muted ms-2">Call: keep wrap, uncheck to cancel, or tick Add gift wrap if they asked now. Save, then Confirm (Accept Order).</span>
+            <span class="small text-muted ms-2">Call: apply gift / 20% only after they agree, then Save, then Confirm (Accept Order).</span>
         </form>
         <?php endif; ?>
 

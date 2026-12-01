@@ -212,6 +212,9 @@ class CheckoutController extends BaseController
         }
 
         $paymentMethod = $this->request->getPost('payment_method') ?? 'cod';
+        if ($paymentMethod === 'delivery_prepaid') {
+            $paymentMethod = 'cod';
+        }
         $useWallet     = $guest ? false : (bool) $this->request->getPost('use_wallet');
         if ($guest && $paymentMethod === 'pay_later') {
             return $this->checkoutReject([], 'Pay later needs a signed-in wallet. Use COD or Pay online, or Sign In.');

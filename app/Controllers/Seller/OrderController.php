@@ -146,7 +146,8 @@ class OrderController extends BaseController
             $this->request->getPost('gift_message')
         );
         try {
-            $this->orderService->editPlacedOrder((int) $orderId, $quantities, $address, $notes, [$sellerId], false, $giftIn);
+            $callOffer = (string) $this->request->getPost('call_offer');
+            $this->orderService->editPlacedOrder((int) $orderId, $quantities, $address, $notes, [$sellerId], false, $giftIn, $callOffer);
 
             return $this->redirectAfterHub('/seller/orders/' . $orderId, 'success', 'Order updated. Now tap Confirm (Accept Order). Commission is not due until you confirm.');
         } catch (\Throwable $e) {

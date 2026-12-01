@@ -9,6 +9,9 @@ $addrErrKeys = ['recipient_name', 'phone', 'street_address', 'city', 'province',
 $hasAddrErr  = array_intersect_key($fieldErrors, array_flip($addrErrKeys)) !== [];
 $showNewAddr = empty($addresses) || $keepAddr === 'new' || $hasAddrErr;
 $keepPay     = form_keep_raw('checkout_draft', 'payment_method');
+if ($keepPay === 'delivery_prepaid' || ($keepPay === 'payfast' && empty($payfastReady))) {
+    $keepPay = 'cod';
+}
 $invalid = static function (string $key) use ($fieldErrors): string {
     return isset($fieldErrors[$key]) ? ' is-invalid' : '';
 };
@@ -201,13 +204,13 @@ $invalid = static function (string $key) use ($fieldErrors): string {
                                     </label>
                                 </div>
                             </div>
-                            <?php if (!empty($payfastReady)): ?>
+                            <?php if (! empty($payfastReady)): ?>
                             <div class="col-12">
                                 <div class="form-check pay-tile">
                                     <input class="form-check-input ms-0 me-2" type="radio" name="payment_method" id="pay_payfast" value="payfast" <?= $keepPay === 'payfast' ? 'checked' : '' ?>>
                                     <label class="form-check-label w-100 ps-1" for="pay_payfast">
                                         <div class="fw-bold text-dark"><i class="bi bi-shield-lock text-primary fs-5"></i> Pay online</div>
-                                        <small class="text-secondary d-block mt-1">JazzCash, EasyPaisa, Visa, Mastercard, UnionPay and PayPak via PayFast.</small>
+                                        <small class="text-secondary d-block mt-1">JazzCash, EasyPaisa, Visa, Mastercard, UnionPay and PayPak.</small>
                                     </label>
                                 </div>
                             </div>
@@ -270,6 +273,7 @@ $invalid = static function (string $key) use ($fieldErrors): string {
             <div class="col-lg-5">
                 <div class="sf-panel ck-summary p-4 cart-sticky-summary">
                     <h5 class="fw-bold mb-3 border-bottom pb-2" style="color: #0F172A;">Order Summary</h5>
+                    <p class="small text-muted mb-3">Each product is qty 1. Extra pieces of the same item are confirmed on the call. After this order you can come back and order other products too.</p>
 
                     <!-- Items Preview -->
                     <div class="mb-3" style="max-height: 220px; overflow-y: auto;">
@@ -427,7 +431,7 @@ $invalid = static function (string $key) use ($fieldErrors): string {
                     <hr>
 
                     <div class="d-flex justify-content-between mb-2">
-                        <span class="fs-5 fw-bold text-dark">Final Payable</span>
+                        <span class="fs-5 fw-bold text-dark" id="payableLabel">Final Payable</span>
                         <span class="fs-5 fw-bold text-primary font-monospace">Rs. <span id="finalPayableDisplay"><?= number_format($subtotal, 2) ?></span></span>
                     </div>
                     <p class="small text-muted mb-4" id="remainingPayNote"></p>
@@ -566,7 +570,8 @@ $invalid = static function (string $key) use ($fieldErrors): string {
         const giftWrap = currentGiftWrap();
         const giftAmt = document.getElementById('giftWrapAmount');
         if (giftAmt) giftAmt.textContent = giftWrap.toFixed(2);
-        const afterCoupon = Math.max(0, subtotal - couponDiscount) + shipping + giftWrap;
+        const method = selectedPayMethod();
+        const afterCoupon = Math.max(0, subtotal - couponDiscount);
         const remainderBox = document.getElementById('remainderPayBox');
         const coversBox = document.getElementById('walletCoversBox');
         const hint = document.getElementById('walletSplitHint');
@@ -574,8 +579,11 @@ $invalid = static function (string $key) use ($fieldErrors): string {
         const hiddenWallet = document.getElementById('pay_wallet_hidden');
         const radios = document.querySelectorAll('#remainderPayBox input[type="radio"][name="payment_method"]');
         const remainingNote = document.getElementById('remainingPayNote');
+        const payableLabel = document.getElementById('payableLabel');
+        const goods = afterCoupon;
+        const afterCouponShip = goods + shipping + giftWrap;
 
-        let payable = afterCoupon + walletDebt;
+        let payable = afterCouponShip + walletDebt;
         let usedWallet = 0;
         if (useWalletCheckbox && useWalletCheckbox.checked && walletBalance > 0) {
             usedWallet = Math.min(walletBalance, payable);
@@ -593,13 +601,18 @@ $invalid = static function (string $key) use ($fieldErrors): string {
             if (hint) hint.textContent = '';
         }
 
-        if (payableDisplay) payableDisplay.textContent = payable.toFixed(2);
+        const displayPayable = payable;
+        if (payableLabel) payableLabel.textContent = 'Final Payable';
+
+        if (payableDisplay) payableDisplay.textContent = displayPayable.toFixed(2);
         const mobilePay = document.getElementById('finalPayableMobile');
-        if (mobilePay) mobilePay.textContent = Math.round(payable).toLocaleString();
+        if (mobilePay) mobilePay.textContent = Math.round(displayPayable).toLocaleString();
         if (remainingNote) {
-            remainingNote.textContent = walletDebt > 0
-                ? ('Remaining to pay: Rs. ' + payable.toFixed(2) + ' (this order + unpaid courier Rs. ' + walletDebt.toFixed(2) + ').')
-                : '';
+            if (walletDebt > 0) {
+                remainingNote.textContent = 'Remaining to pay: Rs. ' + displayPayable.toFixed(2) + ' (this order + unpaid courier Rs. ' + walletDebt.toFixed(2) + ').';
+            } else {
+                remainingNote.textContent = '';
+            }
         }
 
         const walletCovers = useWalletCheckbox && useWalletCheckbox.checked && payable <= 0;
@@ -630,7 +643,10 @@ $invalid = static function (string $key) use ($fieldErrors): string {
         box.classList.toggle('d-none', selectedPayMethod() !== 'pay_later');
     }
     document.querySelectorAll('input[name="payment_method"]').forEach(function (el) {
-        el.addEventListener('change', togglePayLater);
+        el.addEventListener('change', function () {
+            togglePayLater();
+            calculatePayable();
+        });
     });
 
     function showCheckoutErrors(errors) {

@@ -36,7 +36,7 @@
                                 <tr>
                                     <th>Item Details</th>
                                     <th>Unit Price</th>
-                                    <th style="width: 140px;">Quantity</th>
+                                    <th style="width: 160px;">Quantity</th>
                                     <th>Subtotal</th>
                                     <th></th>
                                 </tr>
@@ -82,15 +82,11 @@
                                             Rs. <?= number_format($item['unit_price'], 0) ?>
                                         </td>
                                         <td>
-                                            <form action="<?= site_url('cart/update') ?>" method="POST" class="d-flex align-items-center gap-1">
-                                                <?= csrf_field() ?>
-                                                <input type="hidden" name="item_id" value="<?= $item['id'] ?>">
-                                                <input type="number" name="quantity" class="form-control form-control-sm text-center fw-bold rounded-2" value="<?= $item['quantity'] ?>" min="1" max="99" style="width: 65px;">
-                                                <?php if ((int) ($item['stock_available'] ?? 0) <= 0): ?>
-                                                    <span class="badge bg-warning text-dark">Out of stock</span>
-                                                <?php endif; ?>
-                                                <button type="submit" class="btn btn-outline-secondary btn-sm" title="Update"><i class="bi bi-arrow-repeat"></i></button>
-                                            </form>
+                                            <div class="fw-bold">1</div>
+                                            <div class="small text-muted">Qty 1 on this product. Extra pieces on the call. Other products can be added too.</div>
+                                            <?php if ((int) ($item['stock_available'] ?? 0) <= 0): ?>
+                                                <span class="badge bg-warning text-dark mt-1">Out of stock</span>
+                                            <?php endif; ?>
                                         </td>
                                         <td class="fw-bold text-solqam fs-6">
                                             Rs. <?= number_format($item['unit_price'] * $item['quantity'], 0) ?>

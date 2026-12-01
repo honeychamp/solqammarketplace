@@ -48,8 +48,14 @@
             <?php endif; ?>
         </div>
     </div>
+    <?php if ((float) ($order['advance_gift_amount'] ?? 0) > 0): ?>
+        <div class="alert alert-warning fw-bold">PACK SURPRISE GIFT WITH THIS PARCEL — Rs. <?= number_format((float) $order['advance_gift_amount'], 0) ?> (delivery-advance offer)</div>
+    <?php endif; ?>
     <?php if (! empty($order['notes'])): ?>
         <p class="small"><strong>Buyer note:</strong> <?= esc($order['notes']) ?></p>
+    <?php endif; ?>
+    <?php if ((float) ($order['cod_remainder'] ?? 0) > 0 && ! $hidePrices): ?>
+        <p class="small"><strong>Collect on delivery:</strong> Rs. <?= number_format((float) $order['cod_remainder'], 0) ?></p>
     <?php endif; ?>
     <table class="table table-sm">
         <thead><tr><th>Item</th><th>Qty</th><?php if (! $hidePrices): ?><th>Line</th><?php endif; ?></tr></thead>

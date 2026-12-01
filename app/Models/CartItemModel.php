@@ -27,11 +27,28 @@ class CartItemModel extends Model
     protected $createdField  = 'created_at';
     protected $updatedField  = 'updated_at';
 
+    public function clampCustomerQuantities(int $cartId): void
+    {
+        if ($cartId <= 0) {
+            return;
+        }
+        $max = function_exists('customer_max_line_qty') ? customer_max_line_qty() : 1;
+        try {
+            $this->db->table($this->table)
+                ->where('cart_id', $cartId)
+                ->where('quantity >', $max)
+                ->update(['quantity' => $max]);
+        } catch (\Throwable $e) {
+        }
+    }
+
     public function getItemsWithProducts(int $cartId): array
     {
         if ($cartId <= 0) {
             return [];
         }
+
+        $this->clampCustomerQuantities($cartId);
 
         try {
             $cashback = $this->db->fieldExists('cashback_percent', 'products')
