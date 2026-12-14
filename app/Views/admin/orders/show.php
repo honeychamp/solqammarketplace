@@ -35,6 +35,14 @@ foreach ($order['items'] ?? [] as $it) {
 <div class="d-flex justify-content-between align-items-center mb-4">
     <div>
         <h4 class="fw-bold mb-1">Order #<?= esc($order['order_number']) ?></h4>
+        <?= view('partials/customer_order_mark', [
+            'signal'  => $order['order_signal'] ?? '',
+            'flag'    => $order['phone_flag'] ?? '',
+            'count'   => $order['order_count'] ?? 0,
+            'phone'   => $order['flag_phone'] ?? '',
+            'canFlag' => true,
+            'back'    => current_url(),
+        ]) ?>
         <p class="text-secondary small mb-0">Received <?= esc(pk_datetime($order['created_at'])) ?> PKT. Admin can edit or cancel while the order is placed, confirmed, shipped or delivered.</p>
     </div>
     <a href="<?= site_url($fromMine ? 'admin/my-orders' : 'admin/orders') ?>" class="btn btn-light btn-sm rounded-pill border px-3">

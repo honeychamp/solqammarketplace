@@ -1,0 +1,16 @@
+retry=3149
+same=3145
+eol_only=4
+different=0
+still_fail=0
+missing_local=0
+
+DIFFERENT
+
+EOL ONLY
+public/manifest.webmanifest
+spark
+twa/twa-manifest.json
+vendor/codeigniter4/framework/system/Boot.php
+
+STILL FAIL

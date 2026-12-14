@@ -20,8 +20,8 @@
                         <?php foreach ($heroSlides as $i => $banner): ?>
                             <?php
                             $img = trim((string) ($banner['image_path'] ?? ''));
-                            if ($img !== '' && ! preg_match('#^https?://#i', $img) && strpos($img, '//') !== 0) {
-                                $img = base_url(ltrim($img, '/'));
+                            if ($img !== '') {
+                                $img = media_thumb_url($img, 1400);
                             }
                             $href  = $banner['link_url'] ?: site_url('shop');
                             $btn   = trim((string) ($banner['button_text'] ?? $banner['button'] ?? '')) ?: 'Shop now';
@@ -46,7 +46,7 @@
                                             <a href="<?= esc($href) ?>" class="btn btn-solqam-accent px-4 py-2 rounded-pill">
                                                 <i class="bi bi-bag-check-fill me-2"></i> <?= esc($btn) ?>
                                             </a>
-                                            <a href="<?= site_url('register?role=seller') ?>" class="btn btn-outline-light px-4 py-2 rounded-pill fw-semibold">
+                                            <a href="<?= site_url('register/seller') ?>" class="btn btn-outline-light px-4 py-2 rounded-pill fw-semibold">
                                                 <i class="bi bi-shop me-2"></i> Open a store
                                             </a>
                                         </div>
@@ -94,7 +94,7 @@
                             'title'       => 'Sell to millions nationwide',
                             'subtitle'    => 'Reach Karachi, Lahore, Islamabad and 150+ cities from one hub.',
                             'button_text' => 'Register as a seller',
-                            'link_url'    => site_url('register?role=seller'),
+                            'link_url'    => site_url('register/seller'),
                             'image_path'  => '',
                             'accent'      => true,
                         ],
@@ -105,8 +105,8 @@
                         $sideBtn  = trim((string) ($side['button_text'] ?? '')) ?: 'Shop now';
                         $sideBadge = trim((string) ($side['badge_text'] ?? '')) ?: 'SOLQAM';
                         $sideImg  = trim((string) ($side['image_path'] ?? ''));
-                        if ($sideImg !== '' && ! preg_match('#^https?://#i', $sideImg) && strpos($sideImg, '//') !== 0) {
-                            $sideImg = base_url(ltrim($sideImg, '/'));
+                        if ($sideImg !== '') {
+                            $sideImg = media_thumb_url($sideImg, 800);
                         }
                         $sideStyle = $sideImg !== ''
                             ? 'background-image: linear-gradient(180deg, rgba(255,255,255,.92), rgba(255,255,255,.86)), url(\'' . htmlspecialchars($sideImg, ENT_QUOTES, 'UTF-8') . '\'); background-size: cover; background-position: center;'
@@ -200,7 +200,7 @@
                             <a href="<?= site_url('shop?category=' . esc($cat['slug'])) ?>" class="category-bubble-card h-100">
                                 <div class="category-bubble-icon<?= !empty($cat['image']) ? ' has-photo' : '' ?>">
                                     <?php if (!empty($cat['image'])): ?>
-                                        <img src="<?= esc(function_exists('media_url') ? media_url($cat['image']) : base_url(ltrim((string) $cat['image'], '/'))) ?>" alt="<?= esc($cat['name']) ?>">
+                                        <img src="<?= esc(media_thumb_url($cat['image'], 160)) ?>" alt="<?= esc($cat['name']) ?>" width="64" height="64" loading="lazy" decoding="async">
                                     <?php else: ?>
                                         <i class="bi <?= $icon ?>"></i>
                                     <?php endif; ?>

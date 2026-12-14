@@ -46,7 +46,7 @@
                                     <tr>
                                         <td>
                                             <div class="d-flex align-items-center">
-                                                <img src="<?= esc($item['primary_image'] ?: base_url('assets/images/product-placeholder.svg')) ?>" class="rounded-3 me-3" style="width: 65px; height: 65px; object-fit: cover; border: 1px solid #E2E8F0;">
+                                                <img src="<?= esc(! empty($item['primary_image']) ? media_thumb_url($item['primary_image'], 160) : base_url('assets/images/product-placeholder.svg')) ?>" class="rounded-3 me-3" style="width: 65px; height: 65px; object-fit: cover; border: 1px solid #E2E8F0;" loading="lazy" decoding="async">
                                                 <div>
                                                     <h6 class="mb-1 fw-bold text-dark">
                                                         <a href="<?= site_url('product/' . $item['product_id']) ?>" class="text-dark text-decoration-none">
@@ -153,7 +153,7 @@
                     </a>
                     <?php if (! session()->get('user.isLoggedIn')): ?>
                         <div class="small text-center mt-2">
-                            <a href="<?= site_url('login') ?>">Sign In</a> · <a href="<?= site_url('register') ?>">Join Solqam</a>
+                            <a href="<?= site_url('login') ?>">Sign In</a> · <a href="<?= site_url('register/customer') ?>">Join Solqam</a>
                         </div>
                     <?php endif; ?>
 

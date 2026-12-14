@@ -59,7 +59,15 @@
                             </td>
                             <td>
                                 <div class="fw-semibold text-dark"><?= esc($o['customer_name'] ?? 'Guest Buyer') ?></div>
-                                <small class="text-muted"><i class="bi bi-telephone me-1"></i><?= esc(pk_local_phone($o['customer_phone'] ?? '') ?: ($o['customer_phone'] ?? 'N/A')) ?></small>
+                                <small class="text-muted"><i class="bi bi-telephone me-1"></i><?= esc(account_phone_label($o['customer_phone'] ?? '')) ?></small>
+                                <?= view('partials/customer_order_mark', [
+                                    'signal'  => $o['order_signal'] ?? '',
+                                    'flag'    => $o['phone_flag'] ?? '',
+                                    'count'   => $o['order_count'] ?? 0,
+                                    'phone'   => $o['flag_phone'] ?? '',
+                                    'canFlag' => true,
+                                    'back'    => current_url(),
+                                ]) ?>
                             </td>
                             <td>
                                 <?php if (!empty($o['sellers'])): ?>

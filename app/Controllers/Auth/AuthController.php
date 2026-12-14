@@ -106,7 +106,7 @@ class AuthController extends BaseController
 
             return redirect()->to($url);
         } catch (\Throwable $e) {
-            return redirect()->to($intent === 'seller' ? '/register?role=seller' : '/login')->with('error', $e->getMessage());
+            return redirect()->to($intent === 'seller' ? '/register/seller' : '/login')->with('error', $e->getMessage());
         }
     }
 
@@ -140,7 +140,7 @@ class AuthController extends BaseController
         $intent   = (string) $this->request->getPost('intent') === 'seller' ? 'seller' : 'customer';
         $ajax     = $this->request->isAJAX()
             || str_contains(strtolower((string) $this->request->getHeaderLine('Accept')), 'application/json');
-        $failTo   = $intent === 'seller' ? '/register?role=seller' : '/login';
+        $failTo   = $intent === 'seller' ? '/register/seller' : '/login';
 
         try {
             if (! \App\Services\Auth\RateLimitService::hit('social_login', 12)) {
@@ -173,12 +173,8 @@ class AuthController extends BaseController
             throw new \RuntimeException('Administrator accounts cannot log in here.');
         }
         if (($user['role'] ?? '') === 'seller') {
-            $approved = seller_is_approved((int) $user['id']);
-            $msg      = $approved
-                ? 'Signed in with ' . ucfirst($provider) . '. Welcome to your Seller Hub.'
-                : 'Signed in with ' . ucfirst($provider) . '. Your store is pending admin approval.';
-
-            return ['/seller/dashboard', $msg];
+            $this->authService->logout();
+            throw new \RuntimeException('Seller and merchant accounts sign in with email and password. Google and Facebook are only for customers.');
         }
         $redirectUrl = (string) (session()->get('redirect_url') ?? '/');
         session()->remove('redirect_url');
@@ -202,12 +198,31 @@ class AuthController extends BaseController
             return redirect()->to('/');
         }
 
+        $uri = trim((string) uri_string(), '/');
+        if ($this->request->is('get') && ($uri === 'register' || $uri === 'seller/register')) {
+            $queryRole = (string) $this->request->getGet('role');
+            if ($uri === 'seller/register' || $queryRole === 'seller') {
+                return redirect()->to('/register/seller');
+            }
+            if (in_array($queryRole, ['dukandar', 'dukandaar', 'merchant'], true)) {
+                return redirect()->to('/register/merchant');
+            }
+            if ($queryRole === 'customer') {
+                return redirect()->to('/register/customer');
+            }
+            if ($uri === 'register') {
+                return view('auth/register_choose', [
+                    'title' => 'Create an Account — Solqam Marketplace',
+                ]);
+            }
+        }
+
         $defaultRole = $this->resolveRegisterRole();
 
         if ($this->request->is('post')) {
             $this->rememberRegisterDraft();
             if (! \App\Services\Auth\RateLimitService::hit('register', 5)) {
-                return redirect()->to('/register')->withInput()->with('error', 'Too many registrations from this network. Wait 15 minutes.');
+                return redirect()->to($this->registerBackPath())->withInput()->with('error', 'Too many registrations from this network. Wait 15 minutes.');
             }
             $role = $this->request->getPost('role') ?? 'customer';
             if (in_array((string) $role, ['dukandaar', 'merchant'], true)) {
@@ -287,6 +302,10 @@ class AuthController extends BaseController
                     'rules'  => 'required|min_length[8]|max_length[500]',
                     'errors' => ['required' => 'Please enter the complete shop address.'],
                 ];
+                $rules['location_url'] = [
+                    'rules'  => 'permit_empty|max_length[500]',
+                    'errors' => ['max_length' => 'Location link is too long.'],
+                ];
                 $rules['category'] = [
                     'rules'  => 'required',
                     'errors' => ['required' => 'Select your type of business.'],
@@ -358,12 +377,12 @@ class AuthController extends BaseController
                 $post['phone'] = $tenDigits;
             }
             if (! $this->validateData($post, $rules)) {
-                return redirect()->to('/register')->withInput()->with('errors', $this->validator->getErrors());
+                return redirect()->to($this->registerBackPath($role))->withInput()->with('errors', $this->validator->getErrors());
             }
             if ($role === 'customer') {
                 $dob = (string) ($post['date_of_birth'] ?? '');
                 if ($dob !== '' && $dob > date('Y-m-d')) {
-                    return redirect()->to('/register')->withInput()->with('errors', [
+                    return redirect()->to($this->registerBackPath($role))->withInput()->with('errors', [
                         'date_of_birth' => 'Date of birth cannot be in the future.',
                     ]);
                 }
@@ -376,7 +395,7 @@ class AuthController extends BaseController
                     (string) ($post['city_code'] ?? '')
                 );
                 if (! $geo) {
-                    return redirect()->to('/register')->withInput()->with('errors', [
+                    return redirect()->to($this->registerBackPath($role))->withInput()->with('errors', [
                         'city_code' => 'Please select a valid division and city.',
                     ]);
                 }
@@ -389,11 +408,20 @@ class AuthController extends BaseController
                 $cat = \App\Services\Card\SolqamGeoCatalog::resolveMerchantCategory((string) ($post['category'] ?? ''));
                 $post['category']      = $cat['name'];
                 $post['category_code'] = $cat['code'];
+                $location = merchant_read_location($post['lat'] ?? '', $post['lng'] ?? '', $post['location_url'] ?? '', true);
+                if ($location['error']) {
+                    return redirect()->to($this->registerBackPath($role))->withInput()->with('errors', [
+                        'location_url' => $location['error'],
+                    ]);
+                }
+                $post['lat']          = $location['lat'];
+                $post['lng']          = $location['lng'];
+                $post['location_url'] = $location['location_url'];
             }
             $tenDigits = pk_mobile_ten((string) ($post['phone'] ?? ''));
             $normalizedPhone = $tenDigits !== '' ? pk_store_phone($tenDigits) : '';
             if ($normalizedPhone === '') {
-                return redirect()->to('/register')->withInput()->with('errors', [
+                return redirect()->to($this->registerBackPath($role))->withInput()->with('errors', [
                     'phone' => 'Enter a valid Pakistan mobile (10 digits after +92, e.g. 3001234567).',
                 ]);
             }
@@ -409,7 +437,7 @@ class AuthController extends BaseController
                 ->first();
 
             if ($existingUserWithPhone) {
-                return redirect()->to('/register')->withInput()->with('errors', [
+                return redirect()->to($this->registerBackPath($role))->withInput()->with('errors', [
                     'phone' => 'This mobile number is already registered. Please use another mobile number or sign in.'
                 ]);
             }
@@ -429,8 +457,7 @@ class AuthController extends BaseController
                         'account_number_or_iban' => $post['account_number_or_iban'] ?? null,
                     ]);
                 } elseif ($role === 'dukandar') {
-                    $shopImage   = $this->storeDukandarImage('shop_image');
-                    $shopImageIn = $this->storeDukandarImage('shop_image_in');
+                    $gallery = merchant_save_shop_gallery($this->request);
                     $result      = $this->authService->registerDukandar($post, [
                         'owner_name' => $post['name'],
                         'shop_name'  => $post['shop_name'],
@@ -443,11 +470,17 @@ class AuthController extends BaseController
                         'whatsapp'       => preg_replace('/[^0-9]/', '', (string) ($post['whatsapp'] ?? '')),
                         'opening_hours'  => $post['opening_hours'] ?? '',
                         'address'        => $post['address'],
+                        'lat'            => $post['lat'] ?? null,
+                        'lng'            => $post['lng'] ?? null,
+                        'location_url'   => $post['location_url'] ?? null,
                         'category'   => $post['category'] ?? 'General',
-                        'shop_image'     => $shopImage,
-                        'shop_image_in'  => $shopImageIn,
+                        'shop_image'     => $gallery['shop_image'],
+                        'shop_image_in'  => $gallery['shop_image_in'],
+                        'shop_gallery'   => $gallery['shop_gallery'],
                         'occupancy_type' => $post['occupancy_type'] ?? '',
                         'business_year'  => $post['business_year'] ?? '',
+                        'program_tier'   => 'solqam',
+                        'benefit_percent'=> 5,
                     ]);
                     session()->set('login_intent', 'merchant');
                 } else {
@@ -466,13 +499,19 @@ class AuthController extends BaseController
                 return redirect()->to('/verify-otp')->with($mailOk ? 'success' : 'error', $flash);
 
             } catch (Exception $e) {
-                return redirect()->to('/register')->withInput()->with('error', $e->getMessage());
+                return redirect()->to($this->registerBackPath($role))->withInput()->with('error', $e->getMessage());
             }
         }
 
+        $titles = [
+            'seller'   => 'Online Seller Registration — Solqam Marketplace',
+            'dukandar' => 'Merchant Registration — Solqam Marketplace',
+            'customer' => 'Customer Registration — Solqam Marketplace',
+        ];
+
         return view('auth/register', [
-            'title'       => 'Create an Account — Solqam Marketplace',
-            'defaultRole' => $this->resolveRegisterRole(),
+            'title'       => $titles[$defaultRole] ?? 'Create an Account — Solqam Marketplace',
+            'defaultRole' => $defaultRole,
         ]);
     }
 
@@ -694,6 +733,22 @@ class AuthController extends BaseController
         session()->set('register_draft', $post);
     }
 
+    protected function registerBackPath(?string $role = null): string
+    {
+        $role = strtolower(trim((string) ($role ?? $this->request->getPost('role') ?? '')));
+        if (in_array($role, ['dukandar', 'dukandaar', 'merchant'], true)) {
+            return '/register/merchant';
+        }
+        if ($role === 'seller') {
+            return '/register/seller';
+        }
+        if ($role === 'customer') {
+            return '/register/customer';
+        }
+
+        return '/register';
+    }
+
     protected function resolveRegisterRole(): string
     {
         $role = (string) old('role', '');
@@ -704,7 +759,17 @@ class AuthController extends BaseController
         if ($role === '') {
             $role = (string) $this->request->getGet('role');
         }
-        if ($role === '' && str_contains((string) uri_string(), 'seller/register')) {
+        $uri = trim((string) uri_string(), '/');
+        if (str_contains($uri, 'register/seller') || str_contains($uri, 'seller/register')) {
+            return 'seller';
+        }
+        if (str_contains($uri, 'register/merchant')) {
+            return 'dukandar';
+        }
+        if (str_contains($uri, 'register/customer')) {
+            return 'customer';
+        }
+        if ($role === '' && str_contains($uri, 'seller/register')) {
             $role = 'seller';
         }
 

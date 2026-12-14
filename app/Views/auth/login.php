@@ -6,12 +6,13 @@
         <div class="col-md-6 col-lg-5">
             <div class="card shadow-sm border-0 rounded-4 p-4 p-md-5 bg-white">
                 <div class="text-center mb-4">
-                    <img src="<?= base_url('assets/images/solqam-logo.svg') ?>?v=20261005c" alt="Solqam Marketplace" height="44" class="mb-2">
+                    <img src="<?= base_url('assets/images/solqam-logo.svg') ?>?v=20261212d" alt="Solqam Marketplace" class="auth-brand-logo mb-2">
                     <h3 class="fw-bold text-dark mb-1">Welcome Back</h3>
                     <p class="text-secondary small">Sign in to your Customer, Seller or Merchant account</p>
                 </div>
 
                 <?= view('partials/social_login', ['intent' => 'customer']) ?>
+                <p class="small text-muted text-center mb-3">Google and Facebook are for customers. Sellers and merchants sign in with email and mobile.</p>
 
                 <form action="<?= site_url('login') ?>" method="POST">
                     <?= csrf_field() ?>
@@ -45,6 +46,11 @@
 
                     <div class="text-center small text-secondary">
                         Don't have an account? <a href="<?= site_url('register') ?>" class="fw-bold text-decoration-none" style="color: var(--sol-primary);">Sign Up for Free</a>
+                        <div class="mt-2">
+                            <a href="<?= site_url('register/customer') ?>">Customer</a>
+                            · <a href="<?= site_url('register/merchant') ?>">Merchant</a>
+                            · <a href="<?= site_url('register/seller') ?>">Online seller</a>
+                        </div>
                     </div>
                     <?= view('partials/guest_cta') ?>
                 </form>

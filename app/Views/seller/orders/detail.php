@@ -4,6 +4,11 @@
 <div class="d-flex justify-content-between align-items-center mb-4">
     <div>
         <h4 class="fw-bold mb-1">Order #<?= esc($order['order_number']) ?></h4>
+        <?= view('partials/customer_order_mark', [
+            'signal' => $order['order_signal'] ?? '',
+            'flag'   => $order['phone_flag'] ?? '',
+            'count'  => $order['order_count'] ?? 0,
+        ]) ?>
         <p class="text-secondary small mb-0">Order received <?= esc(pk_datetime($order['created_at'])) ?> PKT</p>
     </div>
     <a href="<?= site_url('seller/orders') ?>" class="btn btn-light btn-sm rounded-pill border px-3">

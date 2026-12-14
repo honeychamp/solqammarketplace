@@ -16,44 +16,34 @@
         <!-- Store & Business Profile -->
         <div class="card-custom p-4 mb-4">
             <div class="d-flex justify-content-between align-items-start mb-3 border-bottom pb-2">
-                <h5 class="fw-bold mb-0">Business &amp; Store Details</h5>
+                <h5 class="fw-bold mb-0">Seller details</h5>
                 <span class="badge fs-6 bg-<?= match($seller['approval_status']) { 'approved' => 'success', 'pending' => 'warning text-dark', 'suspended' => 'danger', default => 'danger' } ?>">
                     <?= ucfirst($seller['approval_status']) ?>
                 </span>
             </div>
-
-            <div class="row g-3 mb-3">
-                <div class="col-md-6">
-                    <div class="small text-secondary">Store Brand Name</div>
-                    <div class="fw-bold text-dark fs-5"><?= esc($seller['store_name']) ?></div>
-                </div>
-                <div class="col-md-6">
-                    <div class="small text-secondary">Registered Legal Entity / Business Name</div>
-                    <div class="fw-bold text-dark fs-5"><?= esc($seller['business_name'] ?: 'Sole Proprietor') ?></div>
-                </div>
-            </div>
-
-            <div class="row g-3 mb-3">
-                <div class="col-md-6">
-                    <div class="small text-secondary">National Tax No (NTN) or CNIC</div>
-                    <div class="fw-semibold text-dark"><code><?= esc($seller['cnic_or_ntn'] ?: 'Not Provided') ?></code></div>
-                </div>
-                <div class="col-md-6">
-                    <div class="small text-secondary">Operating City</div>
-                    <div class="fw-semibold text-dark"><?= esc($seller['city'] ?: 'Pakistan') ?></div>
-                </div>
-            </div>
-
-            <div class="mb-3">
-                <div class="small text-secondary">Warehouse / Commercial Address</div>
-                <div class="p-2 bg-light rounded text-dark"><?= esc($seller['business_address'] ?: 'No physical address stated.') ?></div>
-            </div>
-
             <?php if (!empty($seller['rejection_reason'])): ?>
-                <div class="alert alert-danger py-2 small mb-0">
-                    <strong>Previous Rejection Note:</strong> <?= esc($seller['rejection_reason']) ?>
+                <div class="alert alert-danger py-2 small">
+                    <strong><?= ($seller['approval_status'] ?? '') === 'suspended' ? 'Suspended' : 'Note' ?>:</strong> <?= esc($seller['rejection_reason']) ?>
                 </div>
             <?php endif; ?>
+            <form method="post" action="<?= site_url('admin/sellers/' . (int) $seller['id'] . '/details') ?>" class="row g-3">
+                <?= csrf_field() ?>
+                <div class="col-md-6"><label class="form-label small">Owner name</label><input class="form-control" name="owner_name" value="<?= esc(old('owner_name', $seller['owner_name'] ?? '')) ?>" required></div>
+                <div class="col-md-6"><label class="form-label small">Store name</label><input class="form-control" name="store_name" value="<?= esc(old('store_name', $seller['store_name'] ?? '')) ?>" required></div>
+                <div class="col-md-6"><label class="form-label small">Legal / business name</label><input class="form-control" name="business_name" value="<?= esc(old('business_name', $seller['business_name'] ?? '')) ?>"></div>
+                <div class="col-md-6"><label class="form-label small">Email</label><input class="form-control" type="email" name="email" value="<?= esc(old('email', $seller['owner_email'] ?? '')) ?>" required></div>
+                <div class="col-md-4"><label class="form-label small">Mobile</label><input class="form-control" name="phone" value="<?= esc(old('phone', account_phone_input($seller['owner_phone'] ?? ''))) ?>"></div>
+                <div class="col-md-4"><label class="form-label small">CNIC / NTN</label><input class="form-control" name="cnic_or_ntn" value="<?= esc(old('cnic_or_ntn', $seller['cnic_or_ntn'] ?? '')) ?>"></div>
+                <div class="col-md-4"><label class="form-label small">City</label><input class="form-control" name="city" value="<?= esc(old('city', $seller['city'] ?: ($seller['user_city'] ?? ''))) ?>"></div>
+                <div class="col-md-4"><label class="form-label small">Province</label><input class="form-control" name="province" value="<?= esc(old('province', $seller['user_province'] ?? '')) ?>"></div>
+                <div class="col-md-4"><label class="form-label small">Division code</label><input class="form-control" value="<?= esc($seller['division_code'] ?? '') ?>" readonly></div>
+                <div class="col-md-4"><label class="form-label small">City code</label><input class="form-control" value="<?= esc($seller['city_code'] ?? '') ?>" readonly></div>
+                <div class="col-12"><label class="form-label small">Business / warehouse address</label><textarea class="form-control" name="business_address" rows="2" required><?= esc(old('business_address', $seller['business_address'] ?? '')) ?></textarea></div>
+                <div class="col-md-4"><label class="form-label small">Bank name</label><input class="form-control" name="bank_name" value="<?= esc(old('bank_name', $seller['bank_name'] ?? '')) ?>"></div>
+                <div class="col-md-4"><label class="form-label small">Account title</label><input class="form-control" name="bank_account_title" value="<?= esc(old('bank_account_title', $seller['bank_account_title'] ?? '')) ?>"></div>
+                <div class="col-md-4"><label class="form-label small">IBAN / account number</label><input class="form-control" name="account_number_or_iban" value="<?= esc(old('account_number_or_iban', $seller['account_number_or_iban'] ?? '')) ?>"></div>
+                <div class="col-12"><button class="btn btn-solqam rounded-pill px-4" type="submit">Save details</button></div>
+            </form>
         </div>
 
         <?php $life = $life ?? []; $dueSummary = $dueSummary ?? []; $dueLines = $dueLines ?? []; ?>
@@ -142,24 +132,6 @@
             <?php endif; ?>
         </div>
 
-        <!-- Banking Settlement Info -->
-        <div class="card-custom p-4">
-            <h5 class="fw-bold mb-3 border-bottom pb-2">Settlement Bank Account Details</h5>
-            <div class="row g-3">
-                <div class="col-md-4">
-                    <div class="small text-secondary">Bank Name</div>
-                    <div class="fw-bold text-dark"><?= esc($seller['bank_name'] ?: 'Not Stated') ?></div>
-                </div>
-                <div class="col-md-4">
-                    <div class="small text-secondary">Account Title</div>
-                    <div class="fw-bold text-dark"><?= esc($seller['bank_account_title'] ?: 'Not Stated') ?></div>
-                </div>
-                <div class="col-md-4">
-                    <div class="small text-secondary">IBAN / Account No</div>
-                    <div class="fw-bold text-dark"><code><?= esc($seller['account_number_or_iban'] ?: 'Not Stated') ?></code></div>
-                </div>
-            </div>
-        </div>
     </div>
 
     <!-- Owner Contact & Actions -->
@@ -168,8 +140,8 @@
             <h5 class="fw-bold mb-3 border-bottom pb-2">Owner Contact</h5>
             <div class="small">
                 <div class="mb-2"><strong>Name:</strong> <?= esc($seller['owner_name']) ?></div>
-                <div class="mb-2"><strong>Email:</strong> <?= esc($seller['owner_email']) ?></div>
-                <div class="mb-3"><strong>Phone:</strong> <?= esc(pk_local_phone($seller['owner_phone'] ?? '') ?: ($seller['owner_phone'] ?? '—')) ?></div>
+                <div class="mb-2"><strong>Email:</strong> <?= esc(account_email_label($seller['owner_email'] ?? '')) ?></div>
+                <div class="mb-3"><strong>Phone:</strong> <?= esc(account_phone_label($seller['owner_phone'] ?? '')) ?></div>
                 <div><strong>User Status:</strong> <span class="badge bg-<?= ($seller['user_status'] === 'active') ? 'success' : 'secondary' ?>"><?= ucfirst($seller['user_status']) ?></span></div>
                 <div class="mt-3 p-3 rounded-3 bg-light">
                     <div class="small text-secondary">Unique customers</div>
@@ -186,13 +158,13 @@
             <?php if ($seller['user_status'] !== 'active' || $seller['approval_status'] !== 'approved'): ?>
                 <form action="<?= site_url('admin/sellers/' . $seller['id'] . '/approve') ?>" method="POST" class="mb-2">
                     <?= csrf_field() ?>
-                    <button type="submit" class="btn btn-success w-100 py-2 rounded-pill fw-bold" onclick="return confirm('Approve this seller? They will be able to list products and manage orders.');">
-                        <i class="bi bi-check-circle me-1"></i> Approve seller
+                    <button type="submit" class="btn btn-success w-100 py-2 rounded-pill fw-bold" onclick="return confirm('Open this seller? They will be able to sign in and manage the store.');">
+                        <i class="bi bi-check-circle me-1"></i> <?= ($seller['approval_status'] ?? '') === 'suspended' ? 'Open again' : 'Approve seller' ?>
                     </button>
                 </form>
             <?php endif; ?>
 
-            <?php if ($seller['user_status'] === 'active'): ?>
+            <?php if (($seller['approval_status'] ?? '') !== 'suspended'): ?>
                 <button type="button" class="btn btn-outline-danger w-100 py-2 rounded-pill fw-bold" data-bs-toggle="modal" data-bs-target="#rejectModal">
                     <i class="bi bi-slash-circle me-1"></i> Suspend Seller
                 </button>
@@ -205,7 +177,7 @@
                                 <h5 class="modal-title fw-bold text-danger">Suspend Seller Account</h5>
                                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                             </div>
-                            <form action="<?= site_url('admin/sellers/' . $seller['id'] . '/reject') ?>" method="POST">
+                            <form action="<?= site_url('admin/sellers/' . $seller['id'] . '/suspend') ?>" method="POST">
                                 <?= csrf_field() ?>
                                 <div class="modal-body">
                                     <label class="form-label small fw-bold">Reason for Suspension</label>
@@ -253,8 +225,8 @@
                                 <div class="fw-bold text-dark"><?= esc($b['name']) ?></div>
                                 <small class="text-muted">ID: #<?= (int) $b['id'] ?></small>
                             </td>
-                            <td><code><?= esc(pk_local_phone($b['phone'] ?? '') ?: ($b['phone'] ?? '')) ?></code></td>
-                            <td><?= esc($b['email']) ?></td>
+                            <td><code><?= esc(account_phone_label($b['phone'] ?? '')) ?></code></td>
+                            <td><?= esc(account_email_label($b['email'] ?? '')) ?></td>
                             <td><?= (int) $b['orders'] ?></td>
                             <td>Rs. <?= number_format((float) $b['goods'], 0) ?></td>
                             <td>

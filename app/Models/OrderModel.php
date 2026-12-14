@@ -6,6 +6,8 @@ use CodeIgniter\Model;
 
 class OrderModel extends Model
 {
+    use \App\Models\Concerns\NotifiesHouse;
+
     protected $table            = 'orders';
     protected $primaryKey       = 'id';
     protected $useAutoIncrement = true;
@@ -46,6 +48,9 @@ class OrderModel extends Model
     protected $dateFormat    = 'datetime';
     protected $createdField  = 'created_at';
     protected $updatedField  = 'updated_at';
+    protected $allowCallbacks = true;
+    protected $afterInsert    = ['pushHouse'];
+    protected $afterUpdate    = ['pushHouse'];
 
     public function getCustomerOrders(int $userId): array
     {

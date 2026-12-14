@@ -50,6 +50,11 @@ $pipeTotal = max(1, array_sum($statusCounts ?? []));
     </div>
 </div>
 
+<?= view('partials/buyer_signal_strip', [
+    'buyerSignal' => $buyerSignal ?? [],
+    'ordersUrl'   => site_url('admin/orders'),
+]) ?>
+
 <div class="row g-3 mb-4">
     <div class="col-6 col-xl">
         <div class="kpi-tile h-100"><span>Lifetime GMV</span><strong>Rs. <?= number_format($totalGmv, 0) ?></strong></div>
@@ -179,7 +184,7 @@ $pipeTotal = max(1, array_sum($statusCounts ?? []));
                             <div>
                                 <strong><?= esc($o['order_number']) ?></strong>
                                 <div class="small text-muted"><?= esc(pk_datetime($o['created_at'] ?? '')) ?> PKT</div>
-                                <div class="small"><a href="<?= site_url('admin/customers/' . $o['user_id']) ?>"><?= esc($o['customer_name']) ?></a> · <?= esc($o['customer_phone'] ?? '') ?></div>
+                                <div class="small"><a href="<?= site_url('admin/customers/' . $o['user_id']) ?>"><?= esc($o['customer_name']) ?></a> · <?= esc(account_phone_label($o['customer_phone'] ?? '')) ?></div>
                             </div>
                             <div class="fw-bold">Rs. <?= number_format((float) $o['final_payable'] ?: $o['total_amount'], 0) ?></div>
                         </div>
@@ -233,7 +238,7 @@ $pipeTotal = max(1, array_sum($statusCounts ?? []));
                 <?php foreach ($pendingSellers as $s): ?>
                     <div class="pulse-row mb-2">
                         <div class="fw-bold"><?= esc($s['store_name'] ?: 'Store') ?></div>
-                        <div class="small text-muted mb-2"><?= esc($s['owner_name']) ?> · <?= esc(pk_local_phone($s['owner_phone'] ?? '') ?: ($s['owner_phone'] ?? '')) ?> · <?= esc($s['owner_email']) ?></div>
+                        <div class="small text-muted mb-2"><?= esc($s['owner_name']) ?> · <?= esc(account_phone_label($s['owner_phone'] ?? '')) ?> · <?= esc(account_email_label($s['owner_email'] ?? '')) ?></div>
                         <div class="d-flex gap-2">
                             <form action="<?= site_url('admin/sellers/' . $s['id'] . '/approve') ?>" method="POST">
                                 <?= csrf_field() ?>

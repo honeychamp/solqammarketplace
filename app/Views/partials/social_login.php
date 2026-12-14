@@ -1,13 +1,11 @@
 <?php
-$intent   = ($intent ?? 'customer') === 'seller' ? 'seller' : 'customer';
 $googleId = \App\Services\Platform\SettingService::get('google_oauth_client_id');
 $fbId     = \App\Services\Platform\SettingService::get('facebook_app_id');
 ?>
-<div class="social-login-stack mb-4" data-social-intent="<?= esc($intent) ?>">
+<div class="social-login-stack mb-4" data-social-intent="customer">
     <?= csrf_field() ?>
     <?php if ($fbId !== ''): ?>
-    <?php $q = $intent === 'seller' ? '?intent=seller' : ''; ?>
-    <a href="<?= site_url('auth/facebook' . $q) ?>" class="btn btn-social-facebook w-100">
+    <a href="<?= site_url('auth/facebook') ?>" class="btn btn-social-facebook w-100">
         <i class="bi bi-facebook fs-5"></i>
         <span>Continue with Facebook</span>
     </a>

@@ -7,12 +7,7 @@ $origPrice = !empty($product['compare_at_price']) ? (float) $product['compare_at
 if (!empty($product['flash_price']) && $origPrice < (float) $product['price']) {
     $origPrice = (float) $product['price'];
 }
-$img = function_exists('media_url')
-    ? media_url($product['primary_image'] ?? '')
-    : trim((string) ($product['primary_image'] ?? ''));
-if ($img !== '' && ! preg_match('#^https?://#i', $img) && strpos($img, '//') !== 0) {
-    $img = base_url(ltrim($img, '/'));
-}
+$img = media_thumb_url($product['primary_image'] ?? '', 480);
 if ($img === '') {
     $img = base_url('assets/images/product-placeholder.svg');
 }
@@ -20,7 +15,7 @@ if ($img === '') {
 <div class="<?= esc($colClass, 'attr') ?>">
     <div class="solqam-product-card">
         <div class="card-media">
-            <img src="<?= esc($img) ?>" alt="<?= esc($product['name'] ?? '') ?>" loading="lazy">
+            <img src="<?= esc($img) ?>" alt="<?= esc($product['name'] ?? '') ?>" loading="lazy" decoding="async">
             <?php if ((int) ($product['stock'] ?? 1) <= 0): ?>
                 <span class="solqam-mall-badge" style="background:#DC2626;">Out of stock</span>
             <?php elseif (!empty($product['is_mall'])): ?>

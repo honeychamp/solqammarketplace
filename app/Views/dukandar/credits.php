@@ -1,23 +1,28 @@
 <?= $this->extend('layouts/dukandar') ?>
 <?= $this->section('content') ?>
-<?php $accounts = $accounts ?? []; $s = $summary ?? []; ?>
-<h5 class="fw-bold">Pay Solqam — full or partial</h5>
-<p class="small text-secondary">Unpaid 5% is queued by time. 9am customer is first. Partial payments allowed. Screenshot is required — wallets credit only after Solqam admin approves.</p>
+<?php $accounts = $accounts ?? []; $s = $summary ?? []; $pctHint = (int) (($shop['benefit_percent'] ?? 5)); ?>
+<h5 class="fw-bold">Benefit pool — send once at day end</h5>
+<p class="small text-secondary mb-3">
+    Poore din ka benefit jama karo, aur <strong>raat ko ek dafa</strong> sara bhejo. Har roz yehi karo.
+    Agar ek din bohat masroof ho, to agle din bhej sakte ho, ya agle din ke benefit ke sath mila kar bhej sakte ho. Partial bhi OK.
+    Agar poora hafta payment na bhejo, to app suspend ho jati hai. Payment ke baad app dobara khul jati hai. Screenshot Admin ke paas waiting ho to woh unpaid nahi gina jata.
+    Screenshot lagao → Solqam Admin approve karega → jab Admin release karega, tab category (Solqam Merchant / Silver Solqam Merchant / Gold Solqam Merchant / Diamond Solqam Merchant / Platinum Solqam Merchant) ke hisaab se customers ko immediate + installment benefit milega.
+</p>
 <div class="row g-3 mb-4">
-    <div class="col-md-4"><div class="card border-0 shadow-sm rounded-4 p-3"><div class="small text-muted">Still unpaid</div><div class="fs-4 fw-bold text-danger">Rs. <?= number_format((float) ($s['pending'] ?? 0), 0) ?></div><div class="small text-muted">Oldest visit is next in line</div></div></div>
-    <div class="col-md-4"><div class="card border-0 shadow-sm rounded-4 p-3"><div class="small text-muted">Waiting admin</div><div class="fs-4 fw-bold text-warning">Rs. <?= number_format((float) ($s['processing'] ?? 0), 0) ?></div></div></div>
-    <div class="col-md-4"><div class="card border-0 shadow-sm rounded-4 p-3"><div class="small text-muted">Released after approval</div><div class="fs-4 fw-bold text-success">Rs. <?= number_format((float) ($s['released'] ?? 0), 0) ?></div></div></div>
+    <div class="col-md-4"><div class="card border-0 shadow-sm rounded-4 p-3"><div class="small text-muted">Unpaid pool</div><div class="fs-4 fw-bold text-danger">Rs. <?= number_format(merchant_unpaid_with_pending((float) ($s['pending'] ?? 0), (float) ($s['processing'] ?? 0)), 0) ?></div><div class="small text-muted">Sales ka <?= $pctHint ?>% — oldest visit pehle</div><?= merchant_pending_approval_note((float) ($s['processing'] ?? 0), (float) ($s['pending'] ?? 0)) ?></div></div>
+    <div class="col-md-4"><div class="card border-0 shadow-sm rounded-4 p-3"><div class="small text-muted">Pending · Admin approve karega</div><div class="fs-4 fw-bold text-warning">Rs. <?= number_format((float) ($s['processing'] ?? 0), 0) ?></div><div class="small text-muted">Screenshot bhej diya, Admin approval baqi</div></div></div>
+    <div class="col-md-4"><div class="card border-0 shadow-sm rounded-4 p-3"><div class="small text-muted">Admin-approved pool</div><div class="fs-4 fw-bold text-success">Rs. <?= number_format((float) ($s['released'] ?? 0), 0) ?></div></div></div>
 </div>
 <?= view('partials/solqam_collection_accounts', [
     'accounts'       => $accounts ?? [],
     'hasPayTo'       => $hasPayTo ?? false,
-    'collectionHint' => 'Same JazzCash / EasyPaisa / bank details as Seller Hub. Partial payments are applied first-come, first-served.',
+    'collectionHint' => 'JazzCash / EasyPaisa / bank — same as Seller Hub. Send the day’s benefit once at day end. Partial OK.',
 ]) ?>
 <div class="card border-0 shadow-sm rounded-4 p-3 mb-4">
-    <h6 class="fw-bold mb-2">Release order (first in, first paid)</h6>
+    <h6 class="fw-bold mb-2">Unpaid queue (first sale first)</h6>
     <?php $fifo = $fifo ?? []; ?>
     <?php if ($fifo === []): ?>
-        <p class="small text-muted mb-0">No unpaid credits in the queue.</p>
+        <p class="small text-muted mb-0">No unpaid benefits right now.</p>
     <?php else: ?>
         <div class="table-responsive">
             <table class="table table-sm align-middle mb-0">
@@ -42,8 +47,8 @@
 </div>
 <?php if ((float) ($s['pending'] ?? 0) > 0): ?>
 <div class="card border-0 shadow-sm rounded-4 p-4 mb-4" style="border:1px solid #FDE68A !important;background:#FFFBEB;">
-    <h6 class="fw-bold">Submit payment (partial allowed)</h6>
-    <p class="small text-secondary">Enter the amount you sent. Screenshot is mandatory. Admin checks it, then credits release in queue order (9am first).</p>
+    <h6 class="fw-bold">Send today’s benefit at day end</h6>
+    <p class="small text-secondary">Jitna bheja hai utna amount likho + screenshot. Poore din ka benefit raat ko ek dafa bhejo. Masroof din ka benefit agle din, ya agle din ke sath, bhej sakte ho. Admin approve ke baad, jab Admin release kare, category ke mutabiq customers ko benefit jata hai.</p>
     <form method="post" action="<?= merchant_url('credits/proof-all') ?>" enctype="multipart/form-data">
         <?= csrf_field() ?>
         <div class="row g-2 align-items-end">
@@ -69,18 +74,23 @@
 <div class="card border-0 shadow-sm rounded-4 p-3">
     <div class="table-responsive">
         <table class="table align-middle">
-            <thead><tr><th>Receipt</th><th>Card</th><th>Bill</th><th>5%</th><th>Status</th><th></th></tr></thead>
+            <thead><tr><th>Receipt</th><th>Card</th><th>Bill</th><th>Benefit</th><th>Status</th><th></th></tr></thead>
             <tbody>
             <?php foreach (($scans ?? []) as $row): ?>
-                <?php $left = max(0.0, (float) $row['credit_amount'] - (float) ($row['paid_amount'] ?? 0)); ?>
+                <?php
+                            $left = max(0.0, (float) $row['credit_amount'] - (float) ($row['paid_amount'] ?? 0));
+                            $queued = max(0.0, (float) ($row['queued_amount'] ?? 0));
+                            $stillSend = max(0.0, $left - $queued);
+                            ?>
                 <tr>
                     <td class="font-monospace"><?= esc(merchant_receipt($row['id'])) ?></td>
                     <td class="font-monospace"><?= esc(merchant_scan_pan($row)) ?></td>
                     <td>Rs. <?= number_format((float) $row['bill_amount'], 0) ?></td>
-                        <td>Rs. <?= number_format((float) $row['credit_amount'], 0) ?><?php
-                            if ($left > 0 && $left < (float) $row['credit_amount']): ?>
-                                <div class="small text-muted">Left Rs. <?= number_format($left, 0) ?></div>
-                            <?php endif; ?></td>
+                        <td>Rs. <?= number_format((float) $row['credit_amount'], 0) ?> <span class="small text-muted"><?= (int) ($row['credit_percent'] ?? 0) ?>%</span><?php
+                            if ($left > 0): ?>
+                                <div class="small text-danger">Unpaid Rs. <?= number_format($left, 0) ?></div>
+                            <?php endif; ?>
+                            <?= merchant_pending_approval_note($queued, $stillSend) ?></td>
                         <td><?= merchant_status_badge((string) $row['status']) ?></td>
                         <td>
                             <?php if (in_array((string) $row['status'], ['pending_payment', 'processing'], true) && $left > 0): ?>

@@ -222,7 +222,13 @@ class App extends BaseConfig
         if ($scriptDir === '.' || $scriptDir === '\\') {
             $scriptDir = '';
         }
-        if ($scriptDir !== '' && str_ends_with($scriptDir, '/public') && ! str_contains($browserPath, '/public')) {
+        $hostOnly = strtolower((string) preg_replace('/:\d+$/', '', $host));
+        if (in_array($hostOnly, ['solqam.com', 'www.solqam.com'], true)) {
+            // Live links stay on https://solqam.com/ even if this request was opened under /public.
+            $host = 'solqam.com';
+            $https = true;
+            $scriptDir = '';
+        } elseif ($scriptDir !== '' && str_ends_with($scriptDir, '/public') && ! str_contains($browserPath, '/public')) {
             $scriptDir = substr($scriptDir, 0, -7);
         }
         if ($scriptDir === '/') {

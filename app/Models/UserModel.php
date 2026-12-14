@@ -6,6 +6,7 @@ use CodeIgniter\Model;
 
 class UserModel extends Model
 {
+    use \App\Models\Concerns\NotifiesHouse;
     protected $table            = 'users';
     protected $primaryKey       = 'id';
     protected $useAutoIncrement = true;
@@ -42,6 +43,9 @@ class UserModel extends Model
     protected $createdField  = 'created_at';
     protected $updatedField  = 'updated_at';
     protected $deletedField  = 'deleted_at';
+    protected $allowCallbacks = true;
+    protected $afterInsert    = ['pushHouse'];
+    protected $afterUpdate    = ['pushHouse'];
 
     protected function initialize()
     {

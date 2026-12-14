@@ -25,6 +25,7 @@ class OrderController extends BaseController
         $sellerId = (int) session()->get('user.id');
         $items = $this->orderItemModel->getSellerOrderItems($sellerId);
         [$items, $pager] = hub_paginate_array($items, 25);
+        $items = \App\Services\Order\CustomerOrderSignal::attachOrders($items);
 
         return view('seller/orders/index', [
             'title' => 'Incoming Orders — Solqam Seller Hub',
@@ -84,6 +85,9 @@ class OrderController extends BaseController
                 break;
             }
         }
+
+        $marked = \App\Services\Order\CustomerOrderSignal::attachOrders([$order]);
+        $order = $marked[0] ?? $order;
 
         return view('seller/orders/detail', [
             'title'       => "Order {$order['order_number']} — Solqam Seller Hub",

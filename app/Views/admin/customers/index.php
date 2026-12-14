@@ -29,8 +29,8 @@
                             <div class="fw-bold text-dark"><?= esc($c['name']) ?></div>
                             <small class="text-muted">ID: #<?= $c['id'] ?></small>
                         </td>
-                        <td><?= esc($c['email']) ?></td>
-                        <td><code><?= esc($c['phone']) ?></code></td>
+                        <td><?= esc(account_email_label($c['email'] ?? '')) ?></td>
+                        <td><code><?= esc(account_phone_label($c['phone'] ?? '')) ?></code></td>
                         <td><?= date('d M Y', strtotime($c['created_at'])) ?></td>
                         <td>Rs. <?= number_format((float) ($c['wallet_balance'] ?? 0), 0) ?></td>
                         <td>

@@ -6,6 +6,7 @@ use CodeIgniter\Model;
 
 class ReturnRefundModel extends Model
 {
+    use \App\Models\Concerns\NotifiesHouse;
     protected $table            = 'returns_refunds';
     protected $primaryKey       = 'id';
     protected $useAutoIncrement = true;
@@ -28,6 +29,9 @@ class ReturnRefundModel extends Model
     protected $dateFormat    = 'datetime';
     protected $createdField  = 'created_at';
     protected $updatedField  = 'updated_at';
+    protected $allowCallbacks = true;
+    protected $afterInsert    = ['pushHouse'];
+    protected $afterUpdate    = ['pushHouse'];
 
     public function getAllWithDetails(): array
     {

@@ -79,7 +79,7 @@
                         <div class="col-6 col-md-4">
                             <div class="solqam-product-card">
                                 <div class="card-media">
-                                    <img src="<?= esc($product['primary_image'] ?: base_url('assets/images/product-placeholder.svg')) ?>" alt="<?= esc($product['name']) ?>" loading="lazy">
+                                    <img src="<?= esc(! empty($product['primary_image']) ? media_thumb_url($product['primary_image'], 480) : base_url('assets/images/product-placeholder.svg')) ?>" alt="<?= esc($product['name']) ?>" loading="lazy" decoding="async">
                                     <?php if ((int) ($product['stock'] ?? 1) <= 0): ?>
                                     <span class="solqam-mall-badge" style="background:#DC2626;">Out of stock</span>
                                     <?php elseif (!empty($product['is_mall'])): ?>

@@ -35,6 +35,16 @@ class SchemaHeal
         $kyc     = $cacheDir . DIRECTORY_SEPARATOR . 'schema_heal_user_kyc';
         $tenure  = $cacheDir . DIRECTORY_SEPARATOR . 'schema_heal_shop_tenure';
         $geoAll  = $cacheDir . DIRECTORY_SEPARATOR . 'schema_heal_geo_all_pk';
+        $program = $cacheDir . DIRECTORY_SEPARATOR . 'schema_heal_merchant_program_v2';
+        $programV3 = $cacheDir . DIRECTORY_SEPARATOR . 'schema_heal_merchant_program_v3';
+        $programV4 = $cacheDir . DIRECTORY_SEPARATOR . 'schema_heal_merchant_program_v4';
+        $programV5 = $cacheDir . DIRECTORY_SEPARATOR . 'schema_heal_merchant_program_v5';
+        $programV6 = $cacheDir . DIRECTORY_SEPARATOR . 'schema_heal_merchant_program_v6';
+        $programV7 = $cacheDir . DIRECTORY_SEPARATOR . 'schema_heal_merchant_program_v7';
+        $shopLoc   = $cacheDir . DIRECTORY_SEPARATOR . 'schema_heal_shop_location';
+        $shopGal   = $cacheDir . DIRECTORY_SEPARATOR . 'schema_heal_shop_gallery';
+        $payHold   = $cacheDir . DIRECTORY_SEPARATOR . 'schema_heal_payout_hold_release';
+        $payPart   = $cacheDir . DIRECTORY_SEPARATOR . 'schema_heal_payout_partial_release';
         try {
             $db = \Config\Database::connect();
             if (is_file($marker)
@@ -79,6 +89,46 @@ class SchemaHeal
                     self::healShopTenure($db, $forge);
                     @file_put_contents($tenure, (string) time());
                 }
+                if (! is_file($program)) {
+                    self::healMerchantProgram($db, $forge);
+                    @file_put_contents($program, (string) time());
+                }
+                if (! is_file($programV3)) {
+                    self::healMerchantProgramCustomerSplit($db, $forge);
+                    @file_put_contents($programV3, (string) time());
+                }
+                if (! is_file($programV4)) {
+                    self::healMerchantProgramNetTurnover($db, $forge);
+                    @file_put_contents($programV4, (string) time());
+                }
+                if (! is_file($programV5)) {
+                    self::healMerchantProgramAdvance($db, $forge);
+                    @file_put_contents($programV5, (string) time());
+                }
+                if (! is_file($programV6)) {
+                    self::healMerchantProgramPlacement($db, $forge);
+                    @file_put_contents($programV6, (string) time());
+                }
+                if (! is_file($programV7)) {
+                    self::healMerchantPaymentBlock($db, $forge);
+                    @file_put_contents($programV7, (string) time());
+                }
+                if (! is_file($shopLoc)) {
+                    self::healShopLocation($db, $forge);
+                    @file_put_contents($shopLoc, (string) time());
+                }
+                if (! is_file($shopGal)) {
+                    self::healShopGallery($db, $forge);
+                    @file_put_contents($shopGal, (string) time());
+                }
+                if (! is_file($payHold)) {
+                    self::healPayoutHoldRelease($db, $forge);
+                    @file_put_contents($payHold, (string) time());
+                }
+                if (! is_file($payPart)) {
+                    self::healPayoutPartialRelease($db, $forge);
+                    @file_put_contents($payPart, (string) time());
+                }
                 self::healPakistanGeo($db, $geoAll);
 
                 return;
@@ -96,6 +146,16 @@ class SchemaHeal
             self::healShopInsidePhoto($db, $forge);
             self::healUserKyc($db, $forge);
             self::healShopTenure($db, $forge);
+            self::healMerchantProgram($db, $forge);
+            self::healMerchantProgramCustomerSplit($db, $forge);
+            self::healMerchantProgramNetTurnover($db, $forge);
+            self::healMerchantProgramAdvance($db, $forge);
+            self::healMerchantProgramPlacement($db, $forge);
+            self::healMerchantPaymentBlock($db, $forge);
+            self::healShopLocation($db, $forge);
+            self::healShopGallery($db, $forge);
+            self::healPayoutHoldRelease($db, $forge);
+            self::healPayoutPartialRelease($db, $forge);
             @file_put_contents($marker, (string) time());
             @file_put_contents($plastic, (string) time());
             @file_put_contents($idfmt, (string) time());
@@ -107,7 +167,17 @@ class SchemaHeal
             @file_put_contents($appr, (string) time());
             @file_put_contents($shopin, (string) time());
             @file_put_contents($kyc, (string) time());
+            @file_put_contents($programV3, (string) time());
+            @file_put_contents($programV4, (string) time());
+            @file_put_contents($programV5, (string) time());
+            @file_put_contents($programV6, (string) time());
+            @file_put_contents($programV7, (string) time());
             @file_put_contents($tenure, (string) time());
+            @file_put_contents($program, (string) time());
+            @file_put_contents($shopLoc, (string) time());
+            @file_put_contents($shopGal, (string) time());
+            @file_put_contents($payHold, (string) time());
+            @file_put_contents($payPart, (string) time());
             self::healPakistanGeo($db, $geoAll);
         } catch (\Throwable $e) {
             log_message('error', 'SchemaHeal card network: ' . $e->getMessage());
@@ -873,6 +943,57 @@ class SchemaHeal
         ]);
     }
 
+    protected static function healShopLocation($db, $forge): void
+    {
+        if (! $db->tableExists('dukandar_profiles')) {
+            return;
+        }
+        self::addColumn($db, $forge, 'dukandar_profiles', 'location_url', [
+            'type'       => 'VARCHAR',
+            'constraint' => 500,
+            'null'       => true,
+        ]);
+    }
+
+    protected static function healShopGallery($db, $forge): void
+    {
+        if (! $db->tableExists('dukandar_profiles')) {
+            return;
+        }
+        self::addColumn($db, $forge, 'dukandar_profiles', 'shop_gallery', [
+            'type' => 'TEXT',
+            'null' => true,
+        ]);
+    }
+
+    protected static function healPayoutHoldRelease($db, $forge): void
+    {
+        if ($db->tableExists('dukandar_payout_lines')) {
+            self::addColumn($db, $forge, 'dukandar_payout_lines', 'released_at', [
+                'type' => 'DATETIME',
+                'null' => true,
+            ]);
+        }
+        if ($db->tableExists('dukandar_payouts')) {
+            try {
+                $db->query("UPDATE dukandar_payouts SET status = 'released' WHERE status = 'approved'");
+            } catch (\Throwable $e) {
+            }
+        }
+    }
+
+    /** Admin can release part of an approved merchant payment. The rest stays until a later release. */
+    protected static function healPayoutPartialRelease($db, $forge): void
+    {
+        if ($db->tableExists('dukandar_payout_lines')) {
+            self::addColumn($db, $forge, 'dukandar_payout_lines', 'released_amount', [
+                'type'       => 'DECIMAL',
+                'constraint' => '12,2',
+                'default'    => 0,
+            ]);
+        }
+    }
+
     protected static function healShopTenure($db, $forge): void
     {
         if (! $db->tableExists('dukandar_profiles')) {
@@ -1187,6 +1308,221 @@ class SchemaHeal
             $forge->addKey('payout_id');
             $forge->createTable('dukandar_payout_lines', true);
         }
+    }
+
+    protected static function healMerchantProgram($db, $forge): void
+    {
+        if ($db->tableExists('dukandar_profiles')) {
+            self::addColumn($db, $forge, 'dukandar_profiles', 'program_tier', [
+                'type'       => 'VARCHAR',
+                'constraint' => 20,
+                'null'       => true,
+                'default'    => 'solqam',
+            ]);
+            self::addColumn($db, $forge, 'dukandar_profiles', 'benefit_percent', [
+                'type'       => 'TINYINT',
+                'constraint' => 3,
+                'unsigned'   => true,
+                'null'       => true,
+                'default'    => 5,
+            ]);
+            self::addColumn($db, $forge, 'dukandar_profiles', 'mbf_balance', [
+                'type'       => 'DECIMAL',
+                'constraint' => '12,2',
+                'default'    => 0,
+            ]);
+            self::addIndex($db, 'dukandar_profiles', 'idx_dukandar_program_tier', '`program_tier`');
+        }
+        if ($db->tableExists('dukandar_profiles')) {
+            self::addColumn($db, $forge, 'dukandar_profiles', 'marketing_balance', [
+                'type'       => 'DECIMAL',
+                'constraint' => '12,2',
+                'default'    => 0,
+            ]);
+            self::addColumn($db, $forge, 'dukandar_profiles', 'mbf_pending', [
+                'type'       => 'DECIMAL',
+                'constraint' => '12,2',
+                'default'    => 0,
+            ]);
+        }
+        if ($db->tableExists('dukandar_scans')) {
+            self::addColumn($db, $forge, 'dukandar_scans', 'program_tier', [
+                'type'       => 'VARCHAR',
+                'constraint' => 20,
+                'null'       => true,
+            ]);
+            self::addColumn($db, $forge, 'dukandar_scans', 'mbf_amount', [
+                'type'       => 'DECIMAL',
+                'constraint' => '12,2',
+                'default'    => 0,
+            ]);
+            self::addColumn($db, $forge, 'dukandar_scans', 'marketing_credits', [
+                'type'       => 'DECIMAL',
+                'constraint' => '12,2',
+                'default'    => 0,
+            ]);
+            self::addColumn($db, $forge, 'dukandar_scans', 'reward_base', [
+                'type'       => 'DECIMAL',
+                'constraint' => '12,2',
+                'default'    => 0,
+            ]);
+            self::addColumn($db, $forge, 'dukandar_scans', 'immediate_amount', [
+                'type'       => 'DECIMAL',
+                'constraint' => '12,2',
+                'default'    => 0,
+            ]);
+            self::addColumn($db, $forge, 'dukandar_scans', 'installment_amount', [
+                'type'       => 'DECIMAL',
+                'constraint' => '12,2',
+                'default'    => 0,
+            ]);
+            self::addColumn($db, $forge, 'dukandar_scans', 'mbf_status', [
+                'type'       => 'VARCHAR',
+                'constraint' => 20,
+                'null'       => true,
+                'default'    => 'pending',
+            ]);
+        }
+    }
+
+    /** Customer wallet immediate vs installment hold after Admin approves merchant batch payment. */
+    protected static function healMerchantProgramCustomerSplit($db, $forge): void
+    {
+        if (! $db->tableExists('dukandar_scans')) {
+            return;
+        }
+        self::addColumn($db, $forge, 'dukandar_scans', 'wallet_credited', [
+            'type'       => 'DECIMAL',
+            'constraint' => '12,2',
+            'default'    => 0,
+        ]);
+        self::addColumn($db, $forge, 'dukandar_scans', 'installment_held', [
+            'type'       => 'DECIMAL',
+            'constraint' => '12,2',
+            'default'    => 0,
+        ]);
+    }
+
+    /** Net turnover carry-forward + marketing pending until Admin divides. */
+    protected static function healMerchantProgramNetTurnover($db, $forge): void
+    {
+        if ($db->tableExists('dukandar_profiles')) {
+            self::addColumn($db, $forge, 'dukandar_profiles', 'net_turnover_balance', [
+                'type'       => 'DECIMAL',
+                'constraint' => '14,2',
+                'default'    => 0,
+            ]);
+            self::addColumn($db, $forge, 'dukandar_profiles', 'marketing_pending', [
+                'type'       => 'DECIMAL',
+                'constraint' => '12,2',
+                'default'    => 0,
+            ]);
+        }
+        if ($db->tableExists('dukandar_scans')) {
+            self::addColumn($db, $forge, 'dukandar_scans', 'net_turnover', [
+                'type'       => 'DECIMAL',
+                'constraint' => '12,2',
+                'default'    => 0,
+            ]);
+        }
+    }
+
+    /** Installment schedule, marketing orders, tier upgrade requests. */
+    protected static function healMerchantProgramAdvance($db, $forge): void
+    {
+        if (! $db->tableExists('dukandar_installments')) {
+            $forge->addField([
+                'id'                => ['type' => 'INT', 'constraint' => 11, 'unsigned' => true, 'auto_increment' => true],
+                'scan_id'           => ['type' => 'INT', 'constraint' => 11, 'unsigned' => true],
+                'dukandar_id'       => ['type' => 'INT', 'constraint' => 11, 'unsigned' => true],
+                'customer_user_id'  => ['type' => 'INT', 'constraint' => 11, 'unsigned' => true],
+                'amount'            => ['type' => 'DECIMAL', 'constraint' => '12,2', 'default' => 0],
+                'due_at'            => ['type' => 'DATE', 'null' => true],
+                'status'            => ['type' => 'VARCHAR', 'constraint' => 20, 'default' => 'pending'],
+                'released_at'       => ['type' => 'DATETIME', 'null' => true],
+                'created_at'        => ['type' => 'DATETIME', 'null' => true],
+            ]);
+            $forge->addKey('id', true);
+            $forge->addKey('scan_id');
+            $forge->addKey(['status', 'due_at']);
+            $forge->createTable('dukandar_installments', true);
+        }
+        if (! $db->tableExists('dukandar_marketing_orders')) {
+            $forge->addField([
+                'id'            => ['type' => 'INT', 'constraint' => 11, 'unsigned' => true, 'auto_increment' => true],
+                'dukandar_id'   => ['type' => 'INT', 'constraint' => 11, 'unsigned' => true],
+                'package_code'  => ['type' => 'VARCHAR', 'constraint' => 40],
+                'package_label' => ['type' => 'VARCHAR', 'constraint' => 120, 'null' => true],
+                'credits_spent' => ['type' => 'DECIMAL', 'constraint' => '12,2', 'default' => 0],
+                'status'        => ['type' => 'VARCHAR', 'constraint' => 20, 'default' => 'active'],
+                'starts_at'     => ['type' => 'DATETIME', 'null' => true],
+                'ends_at'       => ['type' => 'DATETIME', 'null' => true],
+                'created_at'    => ['type' => 'DATETIME', 'null' => true],
+            ]);
+            $forge->addKey('id', true);
+            $forge->addKey('dukandar_id');
+            $forge->createTable('dukandar_marketing_orders', true);
+        }
+        if (! $db->tableExists('dukandar_tier_requests')) {
+            $forge->addField([
+                'id'          => ['type' => 'INT', 'constraint' => 11, 'unsigned' => true, 'auto_increment' => true],
+                'dukandar_id' => ['type' => 'INT', 'constraint' => 11, 'unsigned' => true],
+                'from_tier'   => ['type' => 'VARCHAR', 'constraint' => 20, 'null' => true],
+                'to_tier'     => ['type' => 'VARCHAR', 'constraint' => 20],
+                'note'        => ['type' => 'TEXT', 'null' => true],
+                'status'      => ['type' => 'VARCHAR', 'constraint' => 20, 'default' => 'pending'],
+                'admin_note'  => ['type' => 'TEXT', 'null' => true],
+                'decided_by'  => ['type' => 'INT', 'constraint' => 11, 'unsigned' => true, 'null' => true],
+                'decided_at'  => ['type' => 'DATETIME', 'null' => true],
+                'created_at'  => ['type' => 'DATETIME', 'null' => true],
+            ]);
+            $forge->addKey('id', true);
+            $forge->addKey('dukandar_id');
+            $forge->addKey('status');
+            $forge->createTable('dukandar_tier_requests', true);
+        }
+        self::healMerchantProgramPlacement($db, $forge);
+    }
+
+    /** Block flag when a past month's benefit is still unpaid. */
+    protected static function healMerchantPaymentBlock($db, $forge): void
+    {
+        if (! $db->tableExists('dukandar_profiles')) {
+            return;
+        }
+        self::addColumn($db, $forge, 'dukandar_profiles', 'payment_blocked', [
+            'type'       => 'TINYINT',
+            'constraint' => 1,
+            'default'    => 0,
+        ]);
+        self::addColumn($db, $forge, 'dukandar_profiles', 'payment_blocked_at', [
+            'type' => 'DATETIME',
+            'null' => true,
+        ]);
+        self::addColumn($db, $forge, 'dukandar_profiles', 'payment_block_reason', [
+            'type'       => 'VARCHAR',
+            'constraint' => 255,
+            'null'       => true,
+        ]);
+    }
+
+    /** SMS result + reach note on marketing orders. */
+    protected static function healMerchantProgramPlacement($db, $forge): void
+    {
+        if (! $db->tableExists('dukandar_marketing_orders')) {
+            return;
+        }
+        self::addColumn($db, $forge, 'dukandar_marketing_orders', 'sms_sent', [
+            'type'       => 'INT',
+            'constraint' => 11,
+            'unsigned'   => true,
+            'default'    => 0,
+        ]);
+        self::addColumn($db, $forge, 'dukandar_marketing_orders', 'result_note', [
+            'type' => 'VARCHAR',
+            'constraint' => 255,
+            'null' => true,
+        ]);
     }
 
     protected static function addIndex($db, string $table, string $name, string $columnsSql): void

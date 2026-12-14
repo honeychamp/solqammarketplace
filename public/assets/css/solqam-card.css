@@ -71,6 +71,25 @@
   padding: 0;
   box-shadow: none;
 }
+.sq-program-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  margin-top: 0.35rem;
+  padding: 0.18rem 0.45rem;
+  border-radius: 999px;
+  font-size: 0.62rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  line-height: 1;
+  background: rgba(255,255,255,0.92);
+  color: #0F172A;
+}
+.sq-program-mark.tone-navy { background: #0B30E6; color: #fff; }
+.sq-program-mark.tone-silver { background: linear-gradient(135deg,#E2E8F0,#94A3B8); color: #0F172A; }
+.sq-program-mark.tone-gold { background: linear-gradient(135deg,#FDE68A,#F59E0B); color: #1C1403; }
+.sq-program-mark.tone-diamond { background: linear-gradient(135deg,#CFFAFE,#22D3EE); color: #042F2E; }
+.sq-program-mark.tone-platinum { background: linear-gradient(135deg,#F8FAFC,#94A3B8); color: #0F172A; }
 .sq-card-brand .sq-word {
   font-family: "Arial Black", Arial, Helvetica, sans-serif;
   font-weight: 900;

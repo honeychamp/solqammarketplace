@@ -8,7 +8,8 @@ $ins = $insights ?? [];
 $frozen = ! empty($card['is_frozen']);
 $parts = $card['id_parts'] ?? [];
 ?>
-<link rel="stylesheet" href="<?= base_url('assets/css/solqam-card.css') ?>?v=20261113f">
+<link rel="stylesheet" href="<?= base_url('assets/css/solqam-card.css') ?>?v=20261210d">
+<link rel="stylesheet" href="<?= base_url('assets/css/solqam-merchant-program.css') ?>?v=20261212a">
 <div class="container py-4">
     <?php if (session()->getFlashdata('success')): ?>
         <div class="alert alert-success rounded-4"><?= session()->getFlashdata('success') ?></div>
@@ -34,20 +35,20 @@ $parts = $card['id_parts'] ?? [];
             <div class="d-flex flex-wrap gap-2 justify-content-center mt-3">
                 <button class="btn btn-sm btn-dark rounded-pill" type="button" id="sqCopyBtn">Copy card number</button>
                 <button class="btn btn-sm btn-outline-dark rounded-pill" type="button" onclick="window.print()">Print card</button>
-                <span class="small text-muted align-self-center">Tap card for CVV</span>
+                <span class="small text-muted align-self-center">Tap card to see the back</span>
             </div>
         </div>
         <div class="col-lg-6">
             <div class="row g-3 mb-3">
                 <div class="col-6"><div class="sq-stat"><div class="k">Available</div><div class="v">Rs. <?= number_format($balance, 0) ?></div></div></div>
-                <div class="col-6"><div class="sq-stat"><div class="k">Pending</div><div class="v text-warning">Rs. <?= number_format($pending, 0) ?></div></div></div>
+                <div class="col-6"><div class="sq-stat"><div class="k">Pending benefit</div><div class="v text-warning">Rs. <?= number_format($pending, 0) ?></div><div class="small text-muted mt-1">Shows after shop scan · spendable after Admin</div></div></div>
                 <div class="col-6"><div class="sq-stat"><div class="k">This month</div><div class="v">Rs. <?= number_format((float) ($ins['month_earned'] ?? 0), 0) ?></div></div></div>
                 <div class="col-6"><div class="sq-stat"><div class="k">Lifetime earned</div><div class="v">Rs. <?= number_format((float) ($ins['lifetime_earned'] ?? 0), 0) ?></div></div></div>
                 <div class="col-6"><div class="sq-stat"><div class="k">Today left</div><div class="v">Rs. <?= number_format((float) ($ins['today_left'] ?? 0), 0) ?></div></div></div>
                 <div class="col-6"><div class="sq-stat"><div class="k">Shop visits</div><div class="v"><?= (int) ($ins['visits'] ?? 0) ?></div></div></div>
             </div>
             <div class="row g-2 mb-3">
-                <div class="col-6">
+                <div class="col-12">
                     <form method="post" action="<?= site_url('card/freeze') ?>">
                         <?= csrf_field() ?>
                         <input type="hidden" name="frozen" value="<?= $frozen ? '0' : '1' ?>">
@@ -55,16 +56,6 @@ $parts = $card['id_parts'] ?? [];
                             <i class="bi bi-snow me-1"></i>
                             <strong><?= $frozen ? 'Unfreeze card' : 'Freeze card' ?></strong>
                             <div class="small text-muted"><?= $frozen ? 'Shops can scan again' : 'Block scans instantly' ?></div>
-                        </button>
-                    </form>
-                </div>
-                <div class="col-6">
-                    <form method="post" action="<?= site_url('card/cvv') ?>" onsubmit="return confirm('Issue a new CVV? Old code stops working.');">
-                        <?= csrf_field() ?>
-                        <button class="sq-ctrl-btn" type="submit">
-                            <i class="bi bi-shield-lock me-1"></i>
-                            <strong>New CVV</strong>
-                            <div class="small text-muted">Rotate security code</div>
                         </button>
                     </form>
                 </div>
@@ -113,13 +104,13 @@ $parts = $card['id_parts'] ?? [];
         <h6 class="fw-bold">Recent shop visits</h6>
         <div class="table-responsive">
             <table class="table table-sm align-middle mb-0">
-                <thead><tr><th>Merchant</th><th>Bill</th><th>5%</th><th>Status</th></tr></thead>
+                <thead><tr><th>Merchant</th><th>Bill</th><th>Benefit</th><th>Status</th></tr></thead>
                 <tbody>
                 <?php foreach ($visits_history as $h): ?>
                     <tr>
-                        <td><?= esc($h['shop_name'] ?? ('Sale #' . $h['id'])) ?><div class="small text-muted"><?= esc($h['shop_city'] ?? '') ?></div></td>
+                        <td><?= esc($h['shop_name'] ?? ('Sale #' . $h['id'])) ?><div class="small text-muted"><?= esc($h['shop_city'] ?? '') ?></div><div class="mt-1"><?= merchant_program_badge($h['program_tier'] ?? 'solqam', (int) ($h['credit_percent'] ?? 0)) ?></div></td>
                         <td>Rs. <?= number_format((float) $h['bill_amount'], 0) ?></td>
-                        <td>Rs. <?= number_format((float) $h['credit_amount'], 0) ?></td>
+                        <td>Rs. <?= number_format((float) $h['credit_amount'], 0) ?><?php if (! empty($h['credit_percent'])): ?><div class="small text-muted"><?= (int) $h['credit_percent'] ?>% of bill</div><?php endif; ?></td>
                         <td><?= merchant_status_badge((string) ($h['status'] ?? '')) ?></td>
                     </tr>
                 <?php endforeach; ?>
@@ -138,10 +129,10 @@ $parts = $card['id_parts'] ?? [];
                 <tbody>
                 <?php foreach ($holds as $h): ?>
                     <tr>
-                        <td><?= esc($h['shop_name'] ?? ('Sale #' . $h['id'])) ?><div class="small text-muted"><?= esc($h['shop_city'] ?? '') ?></div></td>
+                        <td><?= esc($h['shop_name'] ?? ('Sale #' . $h['id'])) ?><div class="small text-muted"><?= esc($h['shop_city'] ?? '') ?></div><div class="mt-1"><?= merchant_program_badge($h['program_tier'] ?? 'solqam', (int) ($h['credit_percent'] ?? 0)) ?></div></td>
                         <td>Rs. <?= number_format((float) $h['bill_amount'], 0) ?></td>
-                        <td class="text-warning fw-bold">Rs. <?= number_format((float) $h['credit_amount'], 0) ?></td>
-                        <td><?= $h['status'] === 'processing' ? 'Merchant paid — releasing' : 'Awaiting merchant payment' ?></td>
+                        <td class="text-warning fw-bold">Rs. <?= number_format((float) $h['credit_amount'], 0) ?><?php if (! empty($h['credit_percent'])): ?><div class="small"><?= (int) $h['credit_percent'] ?>% of bill</div><?php endif; ?></td>
+                        <td><?= $h['status'] === 'processing' ? 'Merchant paid — Admin releasing' : 'Pending · awaiting shop batch payment' ?></td>
                     </tr>
                 <?php endforeach; ?>
                 </tbody>
@@ -156,11 +147,23 @@ $parts = $card['id_parts'] ?? [];
     </div>
     <div class="row g-3 mb-4">
         <?php foreach (array_slice($shops ?? [], 0, 6) as $shop): ?>
+            <?php
+            $pct  = (int) \App\Services\Card\MerchantProgram::normalizeBenefitPercent($shop['benefit_percent'] ?? 5);
+            $mark = merchant_program_mark($shop['program_tier'] ?? 'solqam');
+            ?>
             <div class="col-md-4">
                 <div class="card border-0 shadow-sm rounded-4 p-3 h-100">
+                    <div class="mp-accept-tier mp-tone-<?= esc($mark['tone']) ?>">
+                        <i class="bi <?= esc($mark['icon']) ?>"></i>
+                        <div>
+                            <div class="mp-accept-name"><?= esc(strtoupper($mark['short'])) ?> MERCHANT</div>
+                            <div class="mp-accept-benefit"><?= $pct ?>% customer benefit</div>
+                        </div>
+                    </div>
                     <div class="fw-bold"><?= esc($shop['shop_name']) ?></div>
-                    <div class="small text-muted"><?= esc($shop['category']) ?> · <?= esc($shop['city']) ?> <?= esc($shop['area'] ?? '') ?></div>
+                    <div class="small text-muted">Shop type: <?= esc($shop['category'] ?? '') ?> · <?= esc($shop['city'] ?? '') ?> <?= esc($shop['area'] ?? '') ?></div>
                     <div class="small"><?= esc($shop['address'] ?? '') ?></div>
+                    <a class="btn btn-sm btn-solqam rounded-pill mt-2" href="<?= esc(merchant_maps_url($shop)) ?>" target="_blank" rel="noopener">Open location</a>
                 </div>
             </div>
         <?php endforeach; ?>

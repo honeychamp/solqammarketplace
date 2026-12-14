@@ -28,7 +28,7 @@ $invalid = static function (string $key) use ($fieldErrors): string {
                     Ordering as a guest. Enter name, mobile and address below. Wallet / Pay later need a signed-in account.
                     <a href="<?= site_url('login') ?>" class="fw-semibold">Sign In</a>
                     or
-                    <a href="<?= site_url('register') ?>" class="fw-semibold">Join Solqam</a>
+                    <a href="<?= site_url('register/customer') ?>" class="fw-semibold">Join Solqam</a>
                 </div>
             <?php endif; ?>
         </div>

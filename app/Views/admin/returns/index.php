@@ -32,7 +32,7 @@
                             <td><strong><?= esc($r['order_number']) ?></strong></td>
                             <td>
                                 <div><?= esc($r['customer_name']) ?></div>
-                                <small class="text-muted"><i class="bi bi-telephone me-1"></i> <?= esc($r['customer_phone']) ?></small>
+                                <small class="text-muted"><i class="bi bi-telephone me-1"></i> <?= esc(account_phone_label($r['customer_phone'] ?? '')) ?></small>
                             </td>
                             <td>
                                 <div class="fw-semibold text-dark"><?= esc($r['reason']) ?></div>

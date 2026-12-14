@@ -12,7 +12,7 @@ $orderUrl = $isAdmin ? 'admin/orders/' : 'seller/orders/';
     <div>
         <a href="<?= $back ?>" class="small text-decoration-none text-muted"><i class="bi bi-arrow-left"></i> All buyers</a>
         <h3 class="fw-black mb-1 mt-1"><?= esc($u['name']) ?></h3>
-        <p class="text-muted mb-0"><?= $isAdmin ? 'Full customer 360' : 'Buyer activity on your store' ?> · <?= esc($u['email']) ?> · <?= esc($u['phone']) ?></p>
+        <p class="text-muted mb-0"><?= $isAdmin ? 'Full customer 360' : 'Buyer activity on your store' ?> · <?= esc(account_email_label($u['email'] ?? '')) ?> · <?= esc(account_phone_label($u['phone'] ?? '')) ?></p>
     </div>
     <span class="badge rounded-pill <?= ($u['status'] ?? '') === 'active' ? 'bg-success' : 'bg-danger' ?> px-3 py-2"><?= esc(ucfirst((string) ($u['status'] ?? 'active'))) ?></span>
 </div>
@@ -43,8 +43,8 @@ $orderUrl = $isAdmin ? 'admin/orders/' : 'seller/orders/';
         <div class="command-panel p-4 mb-4">
             <h6 class="fw-bold mb-3">Profile</h6>
             <div class="small mb-2"><span class="text-muted">Name</span><div class="fw-semibold"><?= esc($u['name']) ?></div></div>
-            <div class="small mb-2"><span class="text-muted">Email</span><div><?= esc($u['email']) ?></div></div>
-            <div class="small mb-2"><span class="text-muted">Phone</span><div><?= esc($u['phone']) ?></div></div>
+            <div class="small mb-2"><span class="text-muted">Email</span><div><?= esc(account_email_label($u['email'] ?? '')) ?></div></div>
+            <div class="small mb-2"><span class="text-muted">Phone</span><div><?= esc(account_phone_label($u['phone'] ?? '')) ?></div></div>
             <?php if (! empty($d['card']['pan'])): ?>
             <div class="small mb-2"><span class="text-muted">Solqam Card</span><div class="font-monospace fw-bold"><?= esc(\App\Services\Card\SolqamCardNumber::display((string) $d['card']['pan'])) ?></div></div>
             <?php endif; ?>

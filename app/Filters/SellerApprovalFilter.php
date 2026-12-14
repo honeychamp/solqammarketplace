@@ -38,7 +38,10 @@ class SellerApprovalFilter implements FilterInterface
         }
 
         if ($status === 'suspended') {
-            $message = 'Store suspended: unpaid COD commission/cashback. Pay Solqam, then ask admin to confirm receipt. Until then you cannot mark Delivered.';
+            $reason = (string) ($profile['rejection_reason'] ?? '');
+            $message = str_contains($reason, 'Auto-suspended: unpaid COD')
+                ? 'Store suspended: unpaid COD commission/cashback. Pay Solqam, then ask admin to confirm receipt. Until then you cannot mark Delivered.'
+                : 'This store is suspended by Solqam Admin. It stays closed until Admin opens it again.';
         } elseif ($status === 'rejected') {
             $message = 'This seller account was not approved. Contact Solqam support.';
         } else {

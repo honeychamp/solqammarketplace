@@ -6,6 +6,8 @@ use CodeIgniter\Model;
 
 class ProductModel extends Model
 {
+    use \App\Models\Concerns\NotifiesHouse;
+
     protected $table            = 'products';
     protected $primaryKey       = 'id';
     protected $useAutoIncrement = true;
@@ -40,6 +42,9 @@ class ProductModel extends Model
     protected $createdField  = 'created_at';
     protected $updatedField  = 'updated_at';
     protected $deletedField  = 'deleted_at';
+    protected $allowCallbacks = true;
+    protected $afterInsert    = ['pushHouse'];
+    protected $afterUpdate    = ['pushHouse'];
 
     protected function initialize()
     {
@@ -233,7 +238,7 @@ class ProductModel extends Model
                     break;
                 case 'rating':
                     $builder->orderBy('products.id', 'DESC');
-                    break;
+                break;
             default:
                     if ($this->productsHas('is_sponsored')) {
                         $builder->orderBy('products.is_sponsored', 'DESC');

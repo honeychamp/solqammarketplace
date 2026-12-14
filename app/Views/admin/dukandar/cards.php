@@ -11,7 +11,7 @@
             <tbody>
             <?php foreach (($cards ?? []) as $c): ?>
                 <tr>
-                    <td><?= esc($c['holder_name'] ?: ($c['holder'] ?? '')) ?><div class="small text-muted"><?= esc($c['phone'] ?? '') ?></div></td>
+                    <td><?= esc($c['holder_name'] ?: ($c['holder'] ?? '')) ?><div class="small text-muted"><?= esc(account_phone_label($c['phone'] ?? '')) ?></div></td>
                     <?php $parts = \App\Services\Card\SolqamCardNumber::decode((string) ($c['pan'] ?? '')); ?>
                     <td class="font-monospace">
                         <?= esc($c['pan'] ? \App\Services\Card\SolqamCardNumber::display((string) $c['pan']) : '—') ?>

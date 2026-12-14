@@ -37,6 +37,15 @@ class JoinController extends BaseController
             if ($address === '' || strlen($address) < 8) {
                 return redirect()->back()->withInput()->with('error', 'Please enter the complete shop address.');
             }
+            $location = merchant_read_location(
+                $this->request->getPost('lat'),
+                $this->request->getPost('lng'),
+                $this->request->getPost('location_url'),
+                true
+            );
+            if ($location['error']) {
+                return redirect()->back()->withInput()->with('error', $location['error']);
+            }
             $whatsapp = preg_replace('/[^0-9]/', '', (string) $this->request->getPost('whatsapp'));
             if ($whatsapp !== '' && strlen($whatsapp) !== 11) {
                 return redirect()->back()->withInput()->with('error', 'WhatsApp must be exactly 11 digits (numbers only).');
@@ -51,8 +60,7 @@ class JoinController extends BaseController
             }
             $cat = SolqamGeoCatalog::resolveMerchantCategory((string) $this->request->getPost('category'));
             try {
-                $path   = $this->storeShopPhoto('shop_image');
-                $pathIn = $this->storeShopPhoto('shop_image_in');
+                $gallery = merchant_save_shop_gallery($this->request);
                 $net->upsertProfile($uid, [
                     'owner_name'     => $this->request->getPost('owner_name') ?: session()->get('user.name'),
                     'shop_name'      => $shopName,
@@ -64,12 +72,19 @@ class JoinController extends BaseController
                     'opening_hours'  => $this->request->getPost('opening_hours'),
                     'area'           => $this->request->getPost('area'),
                     'address'        => $address,
+                    'lat'            => $location['lat'],
+                    'lng'            => $location['lng'],
+                    'location_url'   => $location['location_url'],
                     'category'       => $cat['name'],
                     'category_code'  => $cat['code'],
-                    'shop_image'     => $path,
-                    'shop_image_in'  => $pathIn,
+                    'shop_image'     => $gallery['shop_image'],
+                    'shop_image_in'  => $gallery['shop_image_in'],
+                    'shop_gallery'   => $gallery['shop_gallery'],
                     'occupancy_type' => $occupancy,
                     'business_year'  => $bizYear,
+                    'program_tier'   => 'solqam',
+                    'benefit_percent'=> 5,
+                    'force_program_update' => true,
                 ]);
                 try {
                     (new \App\Models\UserModel())->skipValidation()->update($uid, [
@@ -88,10 +103,10 @@ class JoinController extends BaseController
         }
 
         return view('dukandar/join', [
-            'title'      => 'Join as a Merchant — Solqam',
-            'categories' => SolqamGeoCatalog::merchantCategories(),
-            'divisions'  => SolqamGeoCatalog::divisions(),
-            'geoCities'  => SolqamGeoCatalog::citiesGrouped(),
+            'title'         => 'Join as a Merchant — Solqam',
+            'categories'    => SolqamGeoCatalog::merchantCategories(),
+            'divisions'     => SolqamGeoCatalog::divisions(),
+            'geoCities'     => SolqamGeoCatalog::citiesGrouped(),
         ]);
     }
 

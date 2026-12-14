@@ -183,6 +183,7 @@ class OrderController extends BaseController
             $order['sellers'] = $items;
         }
         unset($order);
+        $orders = \App\Services\Order\CustomerOrderSignal::attachOrders($orders);
 
         return view('admin/orders/index', [
             'title'         => $mineOnly ? 'My Orders — Solqam Admin Store' : 'Orders Monitor — Solqam Admin Console',
@@ -210,6 +211,9 @@ class OrderController extends BaseController
             }
         }
         unset($item);
+
+        $marked = \App\Services\Order\CustomerOrderSignal::attachOrders([$order]);
+        $order = $marked[0] ?? $order;
 
         return view('admin/orders/show', [
             'title'         => "Order #{$order['order_number']} — Solqam Admin",
@@ -272,6 +276,31 @@ class OrderController extends BaseController
         } catch (\Throwable $e) {
             return $this->redirectAfterHub($back, 'error', $e->getMessage());
         }
+    }
+
+    public function flagPhone()
+    {
+        $back = (string) $this->request->getPost('back');
+        $adminRoot = site_url('admin/');
+        if (! str_starts_with($back, $adminRoot)) {
+            $back = site_url('admin/orders');
+        }
+        try {
+            $res = \App\Services\Order\CustomerOrderSignal::setFlag(
+                (string) $this->request->getPost('phone'),
+                (string) $this->request->getPost('flag'),
+                (int) session()->get('user.id')
+            );
+        } catch (\Throwable $e) {
+            return redirect()->to($back)->with('error', $e->getMessage());
+        }
+        $flag = (string) $this->request->getPost('flag');
+        $msg = $flag === 'red'
+            ? 'Red flag set on ' . $res['phone'] . '. This number cannot place another order.'
+                . ($res['cancelled'] > 0 ? ' Cancelled ' . $res['cancelled'] . ' open order(s).' : '')
+            : 'Green flag set on ' . $res['phone'] . '. This number can order again.';
+
+        return redirect()->to($back)->with('success', $msg);
     }
 
     public function cancelPlaced($id)

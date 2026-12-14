@@ -21,7 +21,7 @@ $isShop = $tabUri === 'shop' || str_starts_with($tabUri, 'shop') || str_starts_w
 $isCart = $tabUri === 'cart' || str_starts_with($tabUri, 'cart/');
 $isWish = str_contains($tabUri, 'wishlist');
 $isAccount = str_starts_with($tabUri, 'account') && ! $isWish
-    || $tabUri === 'login' || $tabUri === 'register'
+    || $tabUri === 'login' || $tabUri === 'register' || str_starts_with($tabUri, 'register/')
     || str_starts_with($tabUri, 'seller/dashboard')
     || str_starts_with($tabUri, 'admin/dashboard');
 $tabCart = (int) ($cartCount ?? 0);

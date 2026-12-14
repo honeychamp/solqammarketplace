@@ -33,12 +33,30 @@ class HubController extends BaseController
             'scans'         => $pack['scans'],
             'summary'       => $pack['summary'],
             'today'         => $pack['today'] ?? [],
-            'customers'     => $pack['customers'] ?? [],
+            'customers'     => \App\Services\Order\CustomerOrderSignal::attachVisits($pack['customers'] ?? []),
             'fifo'          => $pack['fifo'] ?? [],
             'isSeller'      => (bool) (new SellerProfileModel())->getByUserId($uid),
             'merchantCard'  => $merchantCard,
+            'placement'     => $this->net->shopPlacement((int) ($pack['shop']['id'] ?? 0)),
             'accounts'      => SettingService::collectionAccounts(),
             'hasPayTo'      => SettingService::hasCollectionAccounts(),
+            'desk'          => $this->net->merchantDesk($uid),
+        ]);
+    }
+
+    public function desk()
+    {
+        $uid  = (int) session()->get('user.id');
+        $desk = $this->net->merchantDesk($uid);
+        $shop = $desk['shop'] ?? [];
+        if (! $shop || ($shop['approval_status'] ?? '') !== 'approved') {
+            return redirect()->to(merchant_url('dashboard'))->with('error', 'Bill desk opens after Solqam approves the shop.');
+        }
+
+        return view('dukandar/desk', [
+            'title' => 'Bill desk — Merchant Hub',
+            'desk'  => $desk,
+            'shop'  => $shop,
         ]);
     }
 
@@ -47,8 +65,7 @@ class HubController extends BaseController
         $uid  = (int) session()->get('user.id');
         if ($this->request->is('post')) {
             try {
-                $img   = $this->storeShopImage('shop_image');
-                $imgIn = $this->storeShopImage('shop_image_in');
+                $gallery = merchant_save_shop_gallery($this->request, $this->net->profileForUser($uid));
                 $geo = \App\Services\Card\SolqamGeoCatalog::cityByCodes(
                     (string) $this->request->getPost('division_code'),
                     (string) $this->request->getPost('city_code')
@@ -66,6 +83,15 @@ class HubController extends BaseController
                 if ($bizYear === null) {
                     return redirect()->back()->withInput()->with('error', 'Select the year this business started.');
                 }
+                $location = merchant_read_location(
+                    $this->request->getPost('lat'),
+                    $this->request->getPost('lng'),
+                    $this->request->getPost('location_url'),
+                    true
+                );
+                if ($location['error']) {
+                    return redirect()->back()->withInput()->with('error', $location['error']);
+                }
                 $this->net->upsertProfile($uid, [
                     'owner_name' => $this->request->getPost('owner_name'),
                     'shop_name'  => $this->request->getPost('shop_name'),
@@ -79,12 +105,14 @@ class HubController extends BaseController
                     'address'    => $this->request->getPost('address'),
                     'category'       => $cat['name'],
                     'category_code'  => $cat['code'],
-                    'shop_image'     => $img,
-                    'shop_image_in'  => $imgIn,
+                    'shop_image'     => $gallery['shop_image'],
+                    'shop_image_in'  => $gallery['shop_image_in'],
+                    'shop_gallery'   => $gallery['shop_gallery'],
                     'occupancy_type' => $occupancy,
                     'business_year'  => $bizYear,
-                    'lat'        => $this->request->getPost('lat') !== '' ? (float) $this->request->getPost('lat') : null,
-                    'lng'        => $this->request->getPost('lng') !== '' ? (float) $this->request->getPost('lng') : null,
+                    'lat'            => $location['lat'],
+                    'lng'            => $location['lng'],
+                    'location_url'   => $location['location_url'],
                 ], true);
                 if ($geo) {
                     try {
@@ -136,8 +164,7 @@ class HubController extends BaseController
             'title'   => 'Scan Solqam Card — Merchant Hub',
             'preview' => $preview,
             'code'    => $code,
-            'percent' => CardNetworkService::CASHBACK_PERCENT,
-            'cvvAt'   => CardNetworkService::CVV_REQUIRED_AT,
+            'percent' => (float) ($pos['percent'] ?? CardNetworkService::CASHBACK_PERCENT),
             'pos'     => $pos,
         ]);
     }
@@ -163,17 +190,36 @@ class HubController extends BaseController
                 (int) session()->get('user.id'),
                 $code,
                 $bill,
-                (string) $this->request->getPost('cvv'),
+                '',
                 (string) $this->request->getPost('pin')
             );
         } catch (\Throwable $e) {
             return redirect()->to(merchant_url('scan') . '?code=' . urlencode($code))->with('error', $e->getMessage());
         }
 
-        $receipt = merchant_receipt($row['id'] ?? 0);
-        $panShow = \App\Services\Card\SolqamCardNumber::display((string) ($row['pan'] ?? $code));
+        session()->setFlashdata('scan_success_sale', [
+            'id'             => (int) ($row['id'] ?? 0),
+            'bill_amount'    => (float) ($row['bill_amount'] ?? 0),
+            'credit_amount'  => (float) ($row['credit_amount'] ?? 0),
+            'credit_percent' => (int) ($row['credit_percent'] ?? 0),
+            'pan'            => (string) ($row['pan'] ?? $code),
+        ]);
 
-        return redirect()->to(merchant_url('credits'))->with('success', 'Receipt ' . $receipt . ' · ' . $panShow . ' · bill Rs. ' . number_format((float) $row['bill_amount'], 0) . ' · pending 5% Rs. ' . number_format((float) $row['credit_amount'], 2) . '. Pay Solqam and upload the screenshot to release it.');
+        return redirect()->to(merchant_url('scan/success'));
+    }
+
+    /** EasyPaisa-style coins + tick — customer sees benefit went pending on card. */
+    public function scanSuccess()
+    {
+        $sale = session()->getFlashdata('scan_success_sale');
+        if (! is_array($sale) || empty($sale['id'])) {
+            return redirect()->to(merchant_url('scan'));
+        }
+
+        return view('dukandar/scan_success', [
+            'title' => 'Benefit accepted — Merchant Hub',
+            'sale'  => $sale,
+        ]);
     }
 
     public function credits()
@@ -186,7 +232,7 @@ class HubController extends BaseController
             'shop'      => $pack['shop'],
             'scans'     => $pack['scans'],
             'summary'   => $pack['summary'],
-            'customers' => $pack['customers'] ?? [],
+            'customers' => \App\Services\Order\CustomerOrderSignal::attachVisits($pack['customers'] ?? []),
             'fifo'      => $pack['fifo'] ?? [],
             'accounts'  => SettingService::collectionAccounts(),
             'hasPayTo'  => SettingService::hasCollectionAccounts(),
@@ -199,9 +245,104 @@ class HubController extends BaseController
 
         return view('dukandar/customers', [
             'title'     => 'Customer history — Merchant Hub',
-            'customers' => $pack['customers'] ?? [],
+            'customers' => \App\Services\Order\CustomerOrderSignal::attachVisits($pack['customers'] ?? []),
             'summary'   => $pack['summary'] ?? [],
             'approved'  => (($pack['shop']['approval_status'] ?? '') === 'approved'),
+        ]);
+    }
+
+    public function analytics()
+    {
+        try {
+            $pack = $this->net->merchantAnalytics((int) session()->get('user.id'));
+        } catch (\Throwable $e) {
+            return redirect()->to(merchant_url('dashboard'))->with('error', $e->getMessage());
+        }
+
+        return view('dukandar/analytics', [
+            'title' => 'Analytics — Merchant Hub',
+            'pack'  => $pack,
+        ]);
+    }
+
+    public function marketing()
+    {
+        $uid  = (int) session()->get('user.id');
+        $shop = $this->net->profileForUser($uid);
+        if (! $shop || ($shop['approval_status'] ?? '') !== 'approved') {
+            return redirect()->to(merchant_url('dashboard'))->with('error', 'Approved shop required for marketing packages.');
+        }
+        if ($this->request->is('post')) {
+            try {
+                $res = $this->net->spendMarketingCredits($uid, (string) $this->request->getPost('package'));
+            } catch (\Throwable $e) {
+                return redirect()->back()->with('error', $e->getMessage());
+            }
+
+            return redirect()->to(merchant_url('marketing'))->with(
+                'success',
+                $res['package']['label'] . ' activated · Rs. ' . number_format((float) $res['spent'], 0)
+                . ' spent. ' . (string) ($res['effect'] ?? '')
+            );
+        }
+
+        return view('dukandar/marketing', [
+            'title'    => 'Marketing credits — Merchant Hub',
+            'shop'     => $shop,
+            'packages' => \App\Services\Card\MerchantProgram::MARKETING_PACKAGES,
+            'orders'   => $this->net->marketingOrdersForShop((int) $shop['id']),
+        ]);
+    }
+
+    public function moveShoppingToMarketing()
+    {
+        $uid = (int) session()->get('user.id');
+        try {
+            $res = $this->net->moveShoppingRewardToMarketing($uid, (float) $this->request->getPost('amount'));
+        } catch (\Throwable $e) {
+            return redirect()->back()->with('error', $e->getMessage());
+        }
+
+        return redirect()->to(merchant_url('marketing'))->with(
+            'success',
+            'Rs. ' . number_format((float) $res['moved'], 2) . ' moved from your Solqam Card to digital marketing. Marketing cannot move back to the card.'
+        );
+    }
+
+    public function tierUpgrade()
+    {
+        $uid  = (int) session()->get('user.id');
+        $shop = $this->net->profileForUser($uid);
+        if (! $shop || ($shop['approval_status'] ?? '') !== 'approved') {
+            return redirect()->to(merchant_url('dashboard'))->with('error', 'Approved shop required.');
+        }
+        if ($this->request->is('post')) {
+            try {
+                $this->net->requestTierUpgrade(
+                    $uid,
+                    (string) $this->request->getPost('to_tier'),
+                    trim((string) $this->request->getPost('note'))
+                );
+            } catch (\Throwable $e) {
+                return redirect()->back()->withInput()->with('error', $e->getMessage());
+            }
+
+            return redirect()->to(merchant_url('tier-upgrade'))->with('success', 'Category request sent. Solqam Admin will confirm on WhatsApp, then set the category and benefit.');
+        }
+        $db = \Config\Database::connect();
+        $requests = [];
+        if ($db->tableExists('dukandar_tier_requests')) {
+            $requests = $db->table('dukandar_tier_requests')
+                ->where('dukandar_id', (int) $shop['id'])
+                ->orderBy('id', 'DESC')
+                ->get()->getResultArray();
+        }
+
+        return view('dukandar/tier_upgrade', [
+            'title'    => 'Change category — Merchant Hub',
+            'shop'     => $shop,
+            'tiers'    => \App\Services\Card\MerchantProgram::TIERS,
+            'requests' => $requests,
         ]);
     }
 
@@ -232,7 +373,7 @@ class HubController extends BaseController
             return redirect()->back()->withInput()->with('error', $e->getMessage());
         }
 
-        return redirect()->to(merchant_url('credits'))->with('success', 'Rs. ' . number_format((float) $res['allocated'], 0) . ' queued first-come first-served for ' . (int) $res['customers'] . ' customer(s). Admin must approve the screenshot before wallets are credited.');
+        return redirect()->to(merchant_url('credits'))->with('success', 'Rs. ' . number_format((float) $res['allocated'], 0) . ' queued for ' . (int) $res['customers'] . ' customer(s) (oldest first). After Admin approves the screenshot, benefits release by your category (immediate + installments).');
     }
 
     public function becomeSeller()

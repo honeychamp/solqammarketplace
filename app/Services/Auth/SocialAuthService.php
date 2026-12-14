@@ -50,14 +50,13 @@ class SocialAuthService
         if (! in_array($provider, self::PROVIDERS, true)) {
             throw new RuntimeException('Unknown sign-in method.');
         }
+        $this->assertCustomerIntent($intent);
         if (! $this->isConfigured($provider)) {
             throw new RuntimeException('This sign-in method is not set up yet. Use email, or ask Solqam admin to add Google / Facebook keys.');
         }
-
-        $intent = $intent === 'seller' ? 'seller' : 'customer';
         $state  = bin2hex(random_bytes(16));
         $this->session->set('oauth_state', $state);
-        $this->session->set('oauth_intent', $intent);
+        $this->session->set('oauth_intent', 'customer');
         $this->session->set('oauth_provider', $provider);
 
         $redirect = $this->callbackUrl($provider);
@@ -90,8 +89,9 @@ class SocialAuthService
     {
         $provider = strtolower($provider);
         $savedState = (string) $this->session->get('oauth_state');
-        $intent     = (string) $this->session->get('oauth_intent') === 'seller' ? 'seller' : 'customer';
+        $intent     = (string) $this->session->get('oauth_intent');
         $this->session->remove(['oauth_state', 'oauth_intent', 'oauth_provider']);
+        $this->assertCustomerIntent($intent);
 
         if ($savedState === '' || ! hash_equals($savedState, (string) $state)) {
             throw new RuntimeException('Sign-in expired. Please try Google or Facebook again.');
@@ -124,7 +124,7 @@ class SocialAuthService
         if ($accessToken === '') {
             throw new RuntimeException('Sign-in was cancelled.');
         }
-        $intent  = $intent === 'seller' ? 'seller' : 'customer';
+        $this->assertCustomerIntent($intent);
         $profile = $provider === 'google'
             ? $this->googleProfileFromAccess($accessToken)
             : $this->facebookProfileFromAccess($accessToken);
@@ -261,8 +261,40 @@ class SocialAuthService
         ];
     }
 
+    protected function assertCustomerIntent(string $intent): void
+    {
+        if ($intent === 'seller' || $intent === 'dukandar' || $intent === 'merchant') {
+            throw new RuntimeException('Seller and merchant accounts sign in with email and password. Google and Facebook are only for customers.');
+        }
+    }
+
+    /** Google and Facebook stay on customer accounts. A shop or a store uses the register form. */
+    protected function assertSocialCustomer(array $user): void
+    {
+        $role = (string) ($user['role'] ?? '');
+        if ($role === 'admin') {
+            throw new RuntimeException('Administrator accounts cannot sign in here.');
+        }
+        if ($role === 'seller') {
+            throw new RuntimeException('Seller and merchant accounts sign in with email and password. Google and Facebook are only for customers.');
+        }
+        $userId = (int) ($user['id'] ?? 0);
+        if ($userId < 1) {
+            return;
+        }
+        try {
+            $shop = $this->db->table('dukandar_profiles')->select('id')->where('user_id', $userId)->get()->getRowArray();
+        } catch (\Throwable $e) {
+            $shop = null;
+        }
+        if ($shop) {
+            throw new RuntimeException('Seller and merchant accounts sign in with email and password. Google and Facebook are only for customers.');
+        }
+    }
+
     protected function findOrCreate(string $provider, array $profile, string $intent): array
     {
+        $this->assertCustomerIntent($intent);
         $idCol = $provider === 'google' ? 'google_id' : 'facebook_id';
         $user  = null;
 
@@ -274,6 +306,7 @@ class SocialAuthService
         }
 
         if ($user) {
+            $this->assertSocialCustomer($user);
             $patch = [];
             if ($this->hasColumn($idCol) && empty($user[$idCol]) && $profile['id'] !== '') {
                 $patch[$idCol] = $profile['id'];
@@ -295,7 +328,7 @@ class SocialAuthService
             return $user;
         }
 
-        $role = $intent === 'seller' ? 'seller' : 'customer';
+        $role = 'customer';
         $now  = date('Y-m-d H:i:s');
         $row  = [
             'name'           => $profile['name'],
@@ -334,15 +367,6 @@ class SocialAuthService
         }
 
         $this->wallets->getOrCreateWallet($userId);
-
-        if ($role === 'seller') {
-            $store = trim($profile['name']) !== '' ? $profile['name'] . ' Store' : 'My Store';
-            $this->sellers->skipValidation(true)->insert([
-                'user_id'         => $userId,
-                'store_name'      => $store,
-                'approval_status' => 'pending',
-            ]);
-        }
 
         $created = $this->users->find($userId);
         if (! $created) {

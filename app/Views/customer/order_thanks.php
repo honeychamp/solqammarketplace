@@ -16,7 +16,7 @@
                 <div class="d-flex flex-wrap gap-2 justify-content-center">
                     <a class="btn btn-solqam rounded-pill px-4" href="<?= site_url('track?order=' . urlencode((string) ($order['order_number'] ?? ''))) ?>">Track this order</a>
                     <a class="btn btn-outline-dark rounded-pill px-4" href="<?= site_url('shop') ?>">Keep shopping</a>
-                    <a class="btn btn-solqam-outline rounded-pill px-4" href="<?= site_url('register') ?>">Create account</a>
+                    <a class="btn btn-solqam-outline rounded-pill px-4" href="<?= site_url('register/customer') ?>">Create account</a>
                 </div>
             </div>
         </div>

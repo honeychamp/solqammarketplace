@@ -1,17 +1,37 @@
-# Redirect all web traffic into public/ (cPanel / LiteSpeed when document root is public_html)
+# This file stays OUTSIDE public/, in the project root (live: public_html).
+# Browser addresses stay on /shop. A request that arrives as /public/shop is sent back.
+DirectoryIndex index.php
+
 <IfModule mod_rewrite.c>
 	RewriteEngine On
 
-	# www → apex before rewriting into public/ (otherwise URL becomes /public/...)
-	RewriteCond %{HTTP_HOST} ^www\.(.+)$ [NC]
-	RewriteRule ^(.*)$ https://%1/$1 [L,R=301]
+	# Only the browser's real address is checked. An internal rewrite must not trigger this.
+	RewriteCond %{HTTP_HOST} !^localhost [NC]
+	RewriteCond %{HTTP_HOST} !^127\.0\.0\.1
+	RewriteCond %{THE_REQUEST} \s/+public/([^\s?]*) [NC]
+	RewriteRule ^ /%1 [R=301,L,NE,QSA]
 
-	# Serve real files from public/ (product photos, CSS) so LiteSpeed does not 404 via index.php
+	RewriteCond %{HTTP_HOST} !^localhost [NC]
+	RewriteCond %{HTTP_HOST} !^127\.0\.0\.1
+	RewriteCond %{THE_REQUEST} \s/+public[\s?] [NC]
+	RewriteRule ^ / [R=301,L,NE,QSA]
+
+	# www → apex before rewriting into public/ (otherwise the URL can become /public/...)
+	RewriteCond %{HTTP_HOST} ^www\.(.+)$ [NC]
+	RewriteRule ^ https://%1%{REQUEST_URI} [L,R=301]
+
+	# Local XAMPP uses /solqamtech/public/ as the real path.
+	RewriteRule ^public(/|$) - [L]
+
+	# Serve real files from public/ (product photos, CSS) so the address stays /assets/...
 	RewriteCond %{REQUEST_URI} !^/public/
 	RewriteCond %{DOCUMENT_ROOT}/public%{REQUEST_URI} -f
 	RewriteRule ^ public%{REQUEST_URI} [L]
 
+	# Other requests are handled inside public/. This is internal, so the address bar does not change.
 	RewriteCond %{REQUEST_URI} !^/public/
+	RewriteCond %{REQUEST_FILENAME} !-f
+	RewriteCond %{REQUEST_FILENAME} !-d
 	RewriteRule ^(.*)$ public/$1 [L]
 </IfModule>
 

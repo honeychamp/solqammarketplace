@@ -13,7 +13,7 @@
                 <div class="col-6 col-md-3">
                     <div class="solqam-product-card h-100">
                         <div class="card-media">
-                            <img src="<?= esc($item['primary_image'] ?: base_url('assets/images/product-placeholder.svg')) ?>" alt="<?= esc($item['name']) ?>">
+                            <img src="<?= esc(! empty($item['primary_image']) ? media_thumb_url($item['primary_image'], 480) : base_url('assets/images/product-placeholder.svg')) ?>" alt="<?= esc($item['name']) ?>" loading="lazy" decoding="async">
                             <?= cashback_chip($item) ?>
                         </div>
                         <div class="card-body">

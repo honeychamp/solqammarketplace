@@ -8,8 +8,6 @@ $holder = strtoupper((string) ($card['holder_name'] ?? $holder ?? 'SOLQAM MEMBER
 $parts = $card['id_parts'] ?? \App\Services\Card\SolqamCardNumber::decode((string) ($card['pan'] ?? $card['pan_grouped'] ?? ''));
 $panShow = (string) ($parts['pan'] ?? $card['pan_grouped'] ?? $card['pan'] ?? '01-01-C-00000002');
 $exp = (string) ($card['expires_fmt'] ?? '—');
-$hideCvv = ! empty($hideCvv);
-$cvv = $hideCvv ? '•••' : (string) ($card['cvv'] ?? '•••');
 $frozen = ! empty($card['is_frozen']);
 $qrData = (string) ($card['qr'] ?? $card['pan'] ?? $qrPayload ?? $panShow);
 $qrSrc = 'https://api.qrserver.com/v1/create-qr-code/?size=160x160&margin=0&data=' . rawurlencode($qrData);
@@ -24,6 +22,13 @@ $qrSrc = 'https://api.qrserver.com/v1/create-qr-code/?size=160x160&margin=0&data
                         <div class="sq-card-brand" aria-label="Solqam Marketplace">
                             <div class="sq-word">SOL<span class="q">Q</span>AM</div>
                             <div class="sq-tag">MARKETPLACE</div>
+                            <?php if (! empty($card['program_mark'])): ?>
+                                <?php $mark = $card['program_mark']; ?>
+                                <div class="sq-program-mark tone-<?= esc($mark['tone'] ?? 'navy') ?>">
+                                    <i class="bi <?= esc($mark['icon'] ?? 'bi-shop') ?>"></i>
+                                    <?= esc(strtoupper((string) ($mark['short'] ?? 'SOLQAM'))) ?> MERCHANT
+                                </div>
+                            <?php endif; ?>
                         </div>
                         <div class="sq-card-chip-row">
                             <div class="sq-chip" aria-hidden="true"></div>
@@ -51,7 +56,7 @@ $qrSrc = 'https://api.qrserver.com/v1/create-qr-code/?size=160x160&margin=0&data
         </div>
         <div class="sq-plastic sq-plastic-back">
             <div class="sq-magstripe"></div>
-            <div class="sq-sign-strip">CVV <?= esc($cvv) ?></div>
+            <div class="sq-sign-strip">Solqam Card</div>
             <div class="sq-back-copy">
                 Solqam identity number <?= esc($panShow) ?>. Division, city of division, member type and unique serial. Not a bank Visa/Mastercard.
                 <?php if (! empty($card['card_code'])): ?>

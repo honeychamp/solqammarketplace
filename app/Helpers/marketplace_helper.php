@@ -398,6 +398,68 @@ if (! function_exists('pk_local_phone')) {
     }
 }
 
+if (! function_exists('account_phone_label')) {
+    /**
+     * Admin display. A real mobile stays as 03XXXXXXXXX.
+     * Google / Facebook placeholders are stored as oauth:… and must not be shown.
+     */
+    function account_phone_label(?string $phone, ?string $fallback = null): string
+    {
+        $local = pk_local_phone($phone);
+        if ($local !== '') {
+            return $local;
+        }
+        $raw = trim((string) $phone);
+        $placeholder = $raw === '' || str_starts_with(strtolower($raw), 'oauth:');
+        if (! $placeholder) {
+            return $raw;
+        }
+        if ($fallback !== null && trim($fallback) !== '' && trim($fallback) !== $raw) {
+            return account_phone_label($fallback);
+        }
+
+        return 'Not added';
+    }
+}
+
+if (! function_exists('account_phone_input')) {
+    /** Form value. Google placeholders are left blank so the real mobile can be typed. */
+    function account_phone_input(?string $phone): string
+    {
+        $local = pk_local_phone($phone);
+        if ($local !== '') {
+            return $local;
+        }
+        $raw = trim((string) $phone);
+        if ($raw === '' || str_starts_with(strtolower($raw), 'oauth:')) {
+            return '';
+        }
+
+        return $raw;
+    }
+}
+
+if (! function_exists('account_email_label')) {
+    /** Hide guest and review-seed addresses. A real inbox is shown as typed. */
+    function account_email_label(?string $email, ?string $fallback = null): string
+    {
+        $email = trim((string) $email);
+        $lower = strtolower($email);
+        $placeholder = $email === ''
+            || str_ends_with($lower, '@guest.solqam.local')
+            || str_ends_with($lower, '@reviews.solqam.local')
+            || str_starts_with($lower, 'oauth:');
+        if (! $placeholder) {
+            return $email;
+        }
+        if ($fallback !== null && trim($fallback) !== '' && strtolower(trim($fallback)) !== $lower) {
+            return account_email_label($fallback);
+        }
+
+        return 'Not added';
+    }
+}
+
 if (!function_exists('pk_msisdn')) {
     function pk_msisdn(string $phone): string
     {
@@ -536,6 +598,17 @@ if (!function_exists('media_url')) {
         }
 
         return base_url($path);
+    }
+}
+
+if (! function_exists('media_thumb_url')) {
+    function media_thumb_url(?string $path, int $width = 480): string
+    {
+        try {
+            return \App\Services\Catalog\MediaThumb::url($path, $width);
+        } catch (\Throwable $e) {
+            return media_url($path);
+        }
     }
 }
 
@@ -862,16 +935,268 @@ if (! function_exists('merchant_scan_pan')) {
     }
 }
 
+if (! function_exists('merchant_program_mark')) {
+    function merchant_program_mark(?string $tier): array
+    {
+        $meta = \App\Services\Card\MerchantProgram::tierMeta($tier);
+        $icons = [
+            'navy'     => 'bi-shop',
+            'silver'   => 'bi-award-fill',
+            'gold'     => 'bi-star-fill',
+            'diamond'  => 'bi-gem',
+            'platinum' => 'bi-patch-check-fill',
+        ];
+        $tone = (string) ($meta['tone'] ?? 'navy');
+
+        return [
+            'code'  => (string) ($meta['code'] ?? 'solqam'),
+            'tone'  => $tone,
+            'short' => (string) ($meta['short'] ?? 'Solqam'),
+            'label' => (string) ($meta['label'] ?? 'Solqam Merchant'),
+            'icon'  => $icons[$tone] ?? 'bi-shop',
+        ];
+    }
+}
+
+if (! function_exists('merchant_program_badge')) {
+    function merchant_program_badge(?string $tier, ?int $benefitPercent = null): string
+    {
+        $meta = \App\Services\Card\MerchantProgram::tierMeta($tier);
+        $tone = (string) ($meta['tone'] ?? 'navy');
+        $styles = [
+            'navy'     => 'background:linear-gradient(135deg,#0B30E6,#07176E);color:#fff;',
+            'silver'   => 'background:linear-gradient(135deg,#94A3B8,#64748B);color:#fff;',
+            'gold'     => 'background:linear-gradient(135deg,#F59E0B,#B45309);color:#111;',
+            'diamond'  => 'background:linear-gradient(135deg,#67E8F9,#0284C7);color:#042F2E;',
+            'platinum' => 'background:linear-gradient(135deg,#E2E8F0,#94A3B8);color:#0F172A;',
+        ];
+        $style = $styles[$tone] ?? $styles['navy'];
+        $mark  = merchant_program_mark($tier);
+        $label = esc($meta['label'] ?? 'SOLQAM Merchant');
+        $pct   = $benefitPercent !== null
+            ? ' · ' . (int) $benefitPercent . '% benefit'
+            : '';
+
+        return '<span class="badge rounded-pill px-3 py-2" style="' . $style . '"><i class="bi ' . esc($mark['icon']) . ' me-1"></i>' . $label . $pct . '</span>';
+    }
+}
+
+if (! function_exists('merchant_read_location')) {
+    /**
+     * Shop pin from the current-location button and/or a Google Maps link.
+     *
+     * @return array{lat:?float,lng:?float,location_url:?string,error:?string,provided:bool}
+     */
+    function merchant_read_location($latRaw, $lngRaw, $urlRaw, bool $required = true): array
+    {
+        $url = trim((string) $urlRaw);
+        $lat = is_numeric($latRaw) ? round((float) $latRaw, 7) : null;
+        $lng = is_numeric($lngRaw) ? round((float) $lngRaw, 7) : null;
+        $empty = [
+            'lat'          => null,
+            'lng'          => null,
+            'location_url' => null,
+            'error'        => null,
+            'provided'     => false,
+        ];
+        if ($url !== '') {
+            $looksMaps = (bool) preg_match('#^https://#i', $url)
+                && preg_match('#(google\.[^/\s]+/maps|maps\.app\.goo\.gl|goo\.gl/maps|maps\.google)#i', $url);
+            if (! $looksMaps) {
+                $empty['error'] = 'Paste a Google Maps link, or use your current location.';
+
+                return $empty;
+            }
+            if (strlen($url) > 500) {
+                $empty['error'] = 'Location link is too long.';
+
+                return $empty;
+            }
+            if (preg_match('#@(-?\d{1,3}\.\d+),(-?\d{1,3}\.\d+)#', $url, $m)
+                || preg_match('#[?&](?:q|query|ll|destination)=(-?\d{1,3}\.\d+),\s*(-?\d{1,3}\.\d+)#', $url, $m)) {
+                if ($lat === null) {
+                    $lat = round((float) $m[1], 7);
+                }
+                if ($lng === null) {
+                    $lng = round((float) $m[2], 7);
+                }
+            }
+        }
+        $hasPin = $lat !== null && $lng !== null
+            && ($lat !== 0.0 || $lng !== 0.0)
+            && $lat >= -90 && $lat <= 90
+            && $lng >= -180 && $lng <= 180;
+        if (($lat !== null || $lng !== null) && ! $hasPin) {
+            $empty['error'] = 'Shop location coordinates are not valid.';
+
+            return $empty;
+        }
+        if (! $hasPin && $url === '') {
+            if ($required) {
+                $empty['error'] = 'Shop location is required. Use your current location or paste a Google Maps link.';
+            }
+
+            return $empty;
+        }
+
+        return [
+            'lat'          => $hasPin ? $lat : null,
+            'lng'          => $hasPin ? $lng : null,
+            'location_url' => $url !== '' ? $url : null,
+            'error'        => null,
+            'provided'     => true,
+        ];
+    }
+}
+
+if (! function_exists('merchant_maps_url')) {
+    function merchant_maps_url(array $shop): string
+    {
+        $saved = trim((string) ($shop['location_url'] ?? ''));
+        if ($saved !== '' && preg_match('#^https://#i', $saved)) {
+            return $saved;
+        }
+        $lat = (float) ($shop['lat'] ?? 0);
+        $lng = (float) ($shop['lng'] ?? 0);
+        if ($lat !== 0.0 || $lng !== 0.0) {
+            return 'https://www.google.com/maps/dir/?api=1&destination=' . rawurlencode($lat . ',' . $lng);
+        }
+        $q = trim(implode(', ', array_filter([
+            (string) ($shop['shop_name'] ?? ''),
+            (string) ($shop['address'] ?? ''),
+            (string) ($shop['area'] ?? ''),
+            (string) ($shop['city'] ?? ''),
+            (string) ($shop['province'] ?? ''),
+            'Pakistan',
+        ])));
+
+        return 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode($q !== '' ? $q : 'Pakistan');
+    }
+}
+
+if (! function_exists('merchant_shop_photos')) {
+    /** @return list<string> */
+    function merchant_shop_photos(?array $shop): array
+    {
+        if (! $shop) {
+            return [];
+        }
+        $paths = [];
+        $raw   = $shop['shop_gallery'] ?? '';
+        if (is_string($raw) && $raw !== '') {
+            $decoded = json_decode($raw, true);
+            if (is_array($decoded)) {
+                foreach ($decoded as $path) {
+                    $path = trim((string) $path);
+                    if ($path !== '' && preg_match('#^uploads/dukandar/[A-Za-z0-9._-]+$#', $path)) {
+                        $paths[] = $path;
+                    }
+                }
+            }
+        }
+        foreach (['shop_image', 'shop_image_in'] as $key) {
+            $path = trim((string) ($shop[$key] ?? ''));
+            if ($path !== '' && ! in_array($path, $paths, true) && preg_match('#^uploads/dukandar/[A-Za-z0-9._/-]+$#', $path)) {
+                $paths[] = $path;
+            }
+        }
+
+        return array_values(array_unique($paths));
+    }
+}
+
+if (! function_exists('merchant_save_shop_gallery')) {
+    /**
+     * Keep existing shop photos, drop the ones marked for removal, and add new gallery files.
+     *
+     * @return array{shop_gallery:string,shop_image:?string,shop_image_in:?string}
+     */
+    function merchant_save_shop_gallery($request, ?array $existing = null): array
+    {
+        $keep = $existing ? merchant_shop_photos($existing) : [];
+        $remove = array_map('strval', (array) $request->getPost('remove_shop_photo'));
+        $keep = array_values(array_filter($keep, static fn ($path) => ! in_array($path, $remove, true)));
+
+        $files = $request->getFileMultiple('shop_gallery');
+        if (! is_array($files)) {
+            $one = $request->getFile('shop_gallery');
+            $files = $one ? [$one] : [];
+        }
+        $incoming = [];
+        foreach ($files as $img) {
+            if (! $img || $img->getError() === UPLOAD_ERR_NO_FILE) {
+                continue;
+            }
+            if (! $img->isValid() || $img->hasMoved()) {
+                throw new \RuntimeException('A shop photo could not be uploaded.');
+            }
+            if ($img->getSize() > 4 * 1024 * 1024) {
+                throw new \RuntimeException('Each shop photo must be under 4 MB.');
+            }
+            $ext  = strtolower((string) $img->getExtension());
+            $mime = strtolower((string) $img->getMimeType());
+            if (! in_array($ext, ['jpg', 'jpeg', 'png', 'webp'], true)
+                || ! in_array($mime, ['image/jpeg', 'image/png', 'image/webp'], true)) {
+                throw new \RuntimeException('Shop photos must be JPG, PNG or WEBP.');
+            }
+            $incoming[] = $img;
+        }
+        if (count($keep) + count($incoming) > 8) {
+            throw new \RuntimeException('You can add up to 8 shop photos.');
+        }
+        $dir = FCPATH . 'uploads/dukandar';
+        if (! is_dir($dir)) {
+            mkdir($dir, 0755, true);
+        }
+        foreach ($incoming as $img) {
+            $name = 'shop_' . $img->getRandomName();
+            $img->move($dir, $name);
+            $keep[] = 'uploads/dukandar/' . $name;
+        }
+        $keep = array_values(array_unique($keep));
+
+        return [
+            'shop_gallery'  => json_encode($keep, JSON_UNESCAPED_SLASHES),
+            'shop_image'    => $keep[0] ?? null,
+            'shop_image_in' => $keep[1] ?? null,
+        ];
+    }
+}
+
+if (! function_exists('merchant_unpaid_with_pending')) {
+    /** Unpaid still includes money already sent with a screenshot until Admin approves it. */
+    function merchant_unpaid_with_pending(float $stillToSend, float $waitingAdmin): float
+    {
+        return round(max(0, $stillToSend) + max(0, $waitingAdmin), 2);
+    }
+}
+
+if (! function_exists('merchant_pending_approval_note')) {
+    function merchant_pending_approval_note(float $waitingAdmin, float $stillToSend = 0): string
+    {
+        if ($waitingAdmin <= 0) {
+            return '';
+        }
+        $html = '<div class="small text-warning">Is mein Rs. ' . number_format($waitingAdmin, 0) . ' pending hai. Admin approve karega, phir release karega.</div>';
+        if ($stillToSend > 0) {
+            $html .= '<div class="small text-muted">Abhi bhejna Rs. ' . number_format($stillToSend, 0) . '</div>';
+        }
+
+        return $html;
+    }
+}
+
 if (! function_exists('merchant_status_badge')) {
     function merchant_status_badge(string $status): string
     {
         $map = [
             'pending_payment' => ['Awaiting pay', 'warning'],
-            'processing'      => ['Processing', 'info'],
+            'processing'      => ['Pending · Admin approve, then release', 'warning'],
             'released'        => ['Released', 'success'],
             'rejected'        => ['Rejected', 'danger'],
             'pending'         => ['Pending review', 'warning'],
             'approved'        => ['Approved', 'success'],
+            'suspended'       => ['Suspended', 'danger'],
         ];
         $row = $map[$status] ?? [ucfirst(str_replace('_', ' ', $status)), 'secondary'];
 

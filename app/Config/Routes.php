@@ -18,6 +18,9 @@ $routes->get('compare/toggle/(:num)', 'Customer\CatalogController::compareToggle
 $routes->get('/', 'Customer\HomeController::index');
 $routes->get('wishlist', 'Customer\AccountController::wishlist');
 $routes->get('seller/register', 'Auth\AuthController::register');
+$routes->match(['GET', 'POST'], 'register/customer', 'Auth\AuthController::register');
+$routes->match(['GET', 'POST'], 'register/seller', 'Auth\AuthController::register');
+$routes->match(['GET', 'POST'], 'register/merchant', 'Auth\AuthController::register');
 $routes->get('shop', 'Customer\CatalogController::index');
 $routes->get('flash-deals', 'Customer\CatalogController::flashDeals');
 $routes->get('categories', 'Customer\CatalogController::index');
@@ -34,6 +37,10 @@ $routes->post('card/pin', 'Customer\CardController::pin', ['filter' => 'auth']);
 $routes->post('card/cvv', 'Customer\CardController::rotateCvv', ['filter' => 'auth']);
 $routes->get('card', 'Customer\CardController::index');
 $routes->get('geo/cities/(:segment)', 'GeoController::cities/$1');
+$routes->get('merchant', 'Customer\MerchantProgramController::index');
+$routes->get('merchant/categories', 'Customer\MerchantProgramController::categories');
+$routes->get('merchant/how-it-works', 'Customer\MerchantProgramController::howItWorks');
+$routes->get('merchant/faqs', 'Customer\MerchantProgramController::faqs');
 $routes->match(['GET', 'POST'], 'merchant/join', 'Dukandar\JoinController::index', ['filter' => 'auth']);
 $routes->match(['GET', 'POST'], 'dukandar/join', 'Dukandar\JoinController::index', ['filter' => 'auth']);
 $routes->get('help', 'Customer\HelpController::index');
@@ -159,10 +166,16 @@ $merchantHub = static function ($routes) {
     $routes->get('scan', 'Dukandar\HubController::scan');
     $routes->post('scan/lookup', 'Dukandar\HubController::lookup');
     $routes->post('scan/sale', 'Dukandar\HubController::sale');
+    $routes->get('scan/success', 'Dukandar\HubController::scanSuccess');
     $routes->get('credits', 'Dukandar\HubController::credits');
     $routes->post('credits/proof-all', 'Dukandar\HubController::proofAll');
     $routes->post('credits/(:num)/proof', 'Dukandar\HubController::proof/$1');
     $routes->get('customers', 'Dukandar\HubController::customers');
+    $routes->get('analytics', 'Dukandar\HubController::analytics');
+    $routes->get('desk', 'Dukandar\HubController::desk');
+    $routes->match(['GET', 'POST'], 'marketing', 'Dukandar\HubController::marketing');
+    $routes->post('card/move-to-marketing', 'Dukandar\HubController::moveShoppingToMarketing');
+    $routes->match(['GET', 'POST'], 'tier-upgrade', 'Dukandar\HubController::tierUpgrade');
     $routes->match(['GET', 'POST'], 'become-seller', 'Dukandar\HubController::becomeSeller');
 };
 $routes->group('merchant', ['filter' => ['auth', 'dukandar']], $merchantHub);
@@ -187,7 +200,9 @@ $routes->group('admin', ['filter' => ['auth', 'role:admin']], static function ($
     // Seller Approvals
     $routes->get('sellers', 'Admin\SellerController::index');
     $routes->get('sellers/(:num)', 'Admin\SellerController::show/$1');
+    $routes->post('sellers/(:num)/details', 'Admin\SellerController::updateDetails/$1');
     $routes->post('sellers/(:num)/approve', 'Admin\SellerController::approve/$1');
+    $routes->post('sellers/(:num)/suspend', 'Admin\SellerController::suspend/$1');
     $routes->post('sellers/(:num)/reject', 'Admin\SellerController::reject/$1');
     $routes->get('dues', 'Admin\DueController::index');
     $routes->post('dues/(:num)/paid', 'Admin\DueController::markPaid/$1');
@@ -225,24 +240,37 @@ $routes->group('admin', ['filter' => ['auth', 'role:admin']], static function ($
 
     // Customers Directory
     $routes->get('merchants', 'Admin\DukandarController::index');
+    $routes->get('merchants/areas', 'Admin\DukandarController::areas');
+    $routes->get('merchants/areas/sheet', 'Admin\DukandarController::areaSheet');
     $routes->get('merchants/credits', 'Admin\DukandarController::credits');
     $routes->get('merchants/(:num)', 'Admin\DukandarController::show/$1');
     $routes->post('merchants/(:num)/approve', 'Admin\DukandarController::approve/$1');
     $routes->post('merchants/(:num)/reject', 'Admin\DukandarController::reject/$1');
+    $routes->post('merchants/(:num)/suspend', 'Admin\DukandarController::suspend/$1');
+    $routes->post('merchants/(:num)/details', 'Admin\DukandarController::updateDetails/$1');
+    $routes->post('merchants/(:num)/program', 'Admin\DukandarController::updateProgram/$1');
     $routes->post('merchants/credits/(:num)/release', 'Admin\DukandarController::release/$1');
     $routes->post('merchants/credits/(:num)/reject', 'Admin\DukandarController::rejectCredit/$1');
+    $routes->post('merchants/credits/(:num)/settle-mbf', 'Admin\DukandarController::settleMbf/$1');
+    $routes->post('merchants/credits/(:num)/settle-installment', 'Admin\DukandarController::settleCustomerInstallment/$1');
     $routes->post('merchants/(:num)/release-credits', 'Admin\DukandarController::releaseShop/$1');
     $routes->post('merchants/payouts/(:num)/approve', 'Admin\DukandarController::approvePayout/$1');
+    $routes->post('merchants/payouts/(:num)/release', 'Admin\DukandarController::releasePayout/$1');
     $routes->post('merchants/payouts/(:num)/reject', 'Admin\DukandarController::rejectPayout/$1');
+    $routes->post('merchants/tier-requests/(:num)/decide', 'Admin\DukandarController::decideTier/$1');
     $routes->get('dukandars', 'Admin\DukandarController::index');
     $routes->post('dukandars/(:num)/approve', 'Admin\DukandarController::approve/$1');
     $routes->post('dukandars/(:num)/reject', 'Admin\DukandarController::reject/$1');
     $routes->get('dukandars/credits', 'Admin\DukandarController::credits');
     $routes->post('dukandars/credits/(:num)/release', 'Admin\DukandarController::release/$1');
     $routes->post('dukandars/credits/(:num)/reject', 'Admin\DukandarController::rejectCredit/$1');
+    $routes->post('dukandars/credits/(:num)/settle-mbf', 'Admin\DukandarController::settleMbf/$1');
+    $routes->post('dukandars/credits/(:num)/settle-installment', 'Admin\DukandarController::settleCustomerInstallment/$1');
     $routes->post('dukandars/(:num)/release-credits', 'Admin\DukandarController::releaseShop/$1');
     $routes->post('dukandars/payouts/(:num)/approve', 'Admin\DukandarController::approvePayout/$1');
+    $routes->post('dukandars/payouts/(:num)/release', 'Admin\DukandarController::releasePayout/$1');
     $routes->post('dukandars/payouts/(:num)/reject', 'Admin\DukandarController::rejectPayout/$1');
+    $routes->post('dukandars/tier-requests/(:num)/decide', 'Admin\DukandarController::decideTier/$1');
     $routes->get('cards', 'Admin\DukandarController::cards');
     $routes->post('cards/(:num)/freeze', 'Admin\DukandarController::freezeCard/$1');
     $routes->get('card-ids', 'Admin\CardGeoController::index');
@@ -266,6 +294,7 @@ $routes->group('admin', ['filter' => ['auth', 'role:admin']], static function ($
     // Orders Monitor & Full Status Override (Admin has root authority)
     $routes->get('my-orders', 'Admin\OrderController::mine');
     $routes->get('orders', 'Admin\OrderController::index');
+    $routes->post('orders/flag', 'Admin\OrderController::flagPhone');
     $routes->get('orders/export', 'Admin\OrderController::export');
     $routes->get('my-orders/export', 'Admin\OrderController::export');
     $routes->get('orders/(:num)', 'Admin\OrderController::show/$1');
@@ -320,6 +349,11 @@ $routes->group('admin', ['filter' => ['auth', 'role:admin']], static function ($
     $routes->post('tickets/(:num)/update', 'Admin\TicketController::update/$1');
     $routes->get('tickets/(:num)/delete', 'Admin\TicketController::delete/$1');
 });
+
+// Inventory house on a separate hosting. Key is house.key, header X-House-Key.
+$routes->get('house/books', 'House\BooksController::index');
+$routes->post('house/orders/status', 'House\BooksController::orderStatus');
+$routes->post('house/apply', 'House\BooksController::apply');
 
 // --------------------------------------------------------------------
 // API V1 RESTResource Routes (/api/v1/...)

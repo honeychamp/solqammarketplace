@@ -46,6 +46,10 @@ $greet = $hour < 12 ? 'Good morning' : ($hour < 17 ? 'Good afternoon' : 'Good ev
         </div>
     </div>
 </div>
+<?= view('partials/buyer_signal_strip', [
+    'buyerSignal' => $buyerSignal ?? [],
+    'ordersUrl'   => site_url('seller/orders'),
+]) ?>
 <?php $dueSummary = $dueSummary ?? []; if ((float) ($dueSummary['unpaid'] ?? 0) > 0): ?>
 <div class="alert alert-warning rounded-4 border-0 mb-4">
     <strong>Pay Solqam:</strong> Commission is due after confirm. Unpaid now: Rs. <?= number_format((float) $dueSummary['unpaid'], 0) ?>

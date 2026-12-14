@@ -10,35 +10,25 @@ $invalid = static function (string $key) use ($fieldErrors): string {
 $geoDivisions = \App\Services\Card\SolqamGeoCatalog::divisions();
 $geoCities    = \App\Services\Card\SolqamGeoCatalog::citiesGrouped();
 $shopTypes    = \App\Services\Card\SolqamGeoCatalog::merchantCategories();
+$defaultRole  = in_array(($defaultRole ?? 'customer'), ['customer', 'seller', 'dukandar'], true) ? $defaultRole : 'customer';
+$registerHeading = $defaultRole === 'seller'
+    ? 'Online seller registration'
+    : ($defaultRole === 'dukandar' ? 'Merchant registration' : 'Customer registration');
+$registerLead = $defaultRole === 'seller'
+    ? 'Open an online store and list products on Solqam Marketplace.'
+    : ($defaultRole === 'dukandar'
+        ? 'Register a physical shop that accepts Solqam Card.'
+        : 'Create a customer account to shop, track orders, and use Solqam Card.');
 ?>
 <div class="container py-5">
     <div class="row justify-content-center">
         <div class="col-md-8 col-lg-7">
             <div class="card shadow-sm border-0 rounded-4 p-4 p-md-5 bg-white">
                 <div class="text-center mb-4">
-                    <img src="<?= base_url('assets/images/solqam-logo.svg') ?>?v=20261005c" alt="Solqam Marketplace" height="44" class="mb-2">
-                    <h3 class="fw-bold text-dark mb-1">Join SOLQAM Marketplace</h3>
-                    <p class="text-secondary small">Pakistan's premier multi-vendor e-commerce platform</p>
+                    <img src="<?= base_url('assets/images/solqam-logo.svg') ?>?v=20261212d" alt="Solqam Marketplace" class="auth-brand-logo mb-2">
+                    <h3 class="fw-bold text-dark mb-1"><?= esc($registerHeading) ?></h3>
+                    <p class="text-secondary small"><?= esc($registerLead) ?></p>
                 </div>
-
-                <!-- Role Selection Tabs -->
-                <ul class="nav nav-pills nav-fill mb-4 p-1.5 rounded-4 flex-wrap gap-1" style="background: #F1F5F9;" id="registerTab" role="tablist">
-                    <li class="nav-item" role="presentation">
-                        <button class="nav-link rounded-pill fw-semibold py-2 <?= $defaultRole === 'customer' ? 'active shadow-sm' : '' ?>" id="customer-tab" data-bs-toggle="tab" data-bs-target="#customer-pane" type="button" role="tab">
-                            <i class="bi bi-person-fill me-1"></i> Customer
-                        </button>
-                    </li>
-                    <li class="nav-item" role="presentation">
-                        <button class="nav-link rounded-pill fw-semibold py-2 <?= $defaultRole === 'seller' ? 'active shadow-sm' : '' ?>" id="seller-tab" data-bs-toggle="tab" data-bs-target="#seller-pane" type="button" role="tab">
-                            <i class="bi bi-shop-window me-1"></i> Online seller
-                        </button>
-                    </li>
-                    <li class="nav-item" role="presentation">
-                        <button class="nav-link rounded-pill fw-semibold py-2 <?= $defaultRole === 'dukandar' ? 'active shadow-sm' : '' ?>" id="dukandar-tab" data-bs-toggle="tab" data-bs-target="#dukandar-pane" type="button" role="tab">
-                            <i class="bi bi-shop me-1"></i> Merchant
-                        </button>
-                    </li>
-                </ul>
 
                 <!-- Prominent Validation Alert Box at the Top -->
                 <div id="validationAlert" class="alert alert-danger border-0 shadow-sm rounded-3 mb-4 <?= ($fieldErrors === [] && ! $formError) ? 'd-none' : '' ?>">
@@ -56,11 +46,11 @@ $shopTypes    = \App\Services\Card\SolqamGeoCatalog::merchantCategories();
                     </ul>
                 </div>
 
-                <div class="tab-content" id="registerTabContent">
-                    <!-- Customer Form -->
-                    <div class="tab-pane fade <?= $defaultRole === 'customer' ? 'show active' : '' ?>" id="customer-pane" role="tabpanel">
+                <div id="registerTabContent">
+                    <?php if ($defaultRole === 'customer'): ?>
+                    <div id="customer-pane">
                         <?= view('partials/social_login', ['intent' => 'customer']) ?>
-                        <form id="customerForm" action="<?= site_url('register') ?>" method="POST" onsubmit="return validateCustomerForm(event)" novalidate>
+                        <form id="customerForm" action="<?= site_url('register/customer') ?>" method="POST" onsubmit="return validateCustomerForm(event)" novalidate>
                             <?= csrf_field() ?>
                             <input type="hidden" name="role" value="customer">
 
@@ -132,11 +122,12 @@ $shopTypes    = \App\Services\Card\SolqamGeoCatalog::merchantCategories();
                             </button>
                         </form>
                     </div>
+                    <?php endif; ?>
 
-                    <!-- Seller Form -->
-                    <div class="tab-pane fade <?= $defaultRole === 'seller' ? 'show active' : '' ?>" id="seller-pane" role="tabpanel">
-                        <?= view('partials/social_login', ['intent' => 'seller']) ?>
-                        <form id="sellerForm" action="<?= site_url('register') ?>" method="POST" onsubmit="return validateSellerForm(event)" novalidate>
+                    <?php if ($defaultRole === 'seller'): ?>
+                    <div id="seller-pane">
+                        <p class="small text-muted mb-3">Online sellers register with email and mobile so Solqam has the full shop details. Google and Facebook sign-in is for customers only.</p>
+                        <form id="sellerForm" action="<?= site_url('register/seller') ?>" method="POST" onsubmit="return validateSellerForm(event)" novalidate>
                             <?= csrf_field() ?>
                             <input type="hidden" name="role" value="seller">
 
@@ -215,10 +206,12 @@ $shopTypes    = \App\Services\Card\SolqamGeoCatalog::merchantCategories();
                             </button>
                         </form>
                     </div>
+                    <?php endif; ?>
 
-                    <div class="tab-pane fade <?= $defaultRole === 'dukandar' ? 'show active' : '' ?>" id="dukandar-pane" role="tabpanel">
-                        <p class="small text-muted mb-3">Physical merchant shop that accepts Solqam Card. Scan the customer QR, enter the bill, 5% pending credit is created. You pay Solqam, admin releases the wallet credit.</p>
-                        <form id="dukandarForm" action="<?= site_url('register') ?>" method="POST" enctype="multipart/form-data" onsubmit="return validateDukandarForm(event)" novalidate>
+                    <?php if ($defaultRole === 'dukandar'): ?>
+                    <div id="dukandar-pane">
+                        <p class="small text-muted mb-3">Physical shop that accepts Solqam Card. A new shop starts as Solqam Merchant with 5% customer benefit. That benefit shows pending on the customer card at scan. Category and benefit stay fixed until Solqam Admin changes them.</p>
+                        <form id="dukandarForm" action="<?= site_url('register/merchant') ?>" method="POST" enctype="multipart/form-data" onsubmit="return validateDukandarForm(event)" novalidate>
                             <?= csrf_field() ?>
                             <input type="hidden" name="role" value="dukandar">
 
@@ -299,19 +292,9 @@ $shopTypes    = \App\Services\Card\SolqamGeoCatalog::merchantCategories();
                                 <label class="form-label fw-semibold small text-muted">Complete Shop Address <span class="text-danger">*</span></label>
                                 <textarea name="address" id="dukandar_address" class="form-control<?= $invalid('address') ?>" rows="2" placeholder="Street, mohalla, nearest landmark" required><?= register_keep('address') ?></textarea>
                             </div>
+                            <?= view('partials/merchant_shop_location', ['idPrefix' => 'dukandar', 'required' => true]) ?>
 
-                            <div class="row g-3 mb-3">
-                                <div class="col-md-6">
-                                    <label class="form-label fw-semibold small text-muted">Shop outside photo</label>
-                                    <input type="file" name="shop_image" id="dukandar_shop_image" class="form-control" accept="image/*">
-                                    <div class="form-text text-muted" style="font-size: 0.75rem;">Front / outside of the shop. JPG, PNG or WEBP, max 4 MB.</div>
-                                </div>
-                                <div class="col-md-6">
-                                    <label class="form-label fw-semibold small text-muted">Shop inside photo</label>
-                                    <input type="file" name="shop_image_in" id="dukandar_shop_image_in" class="form-control" accept="image/*">
-                                    <div class="form-text text-muted" style="font-size: 0.75rem;">Interior of the shop. JPG, PNG or WEBP, max 4 MB.</div>
-                                </div>
-                            </div>
+                            <?= view('partials/merchant_shop_gallery', ['idPrefix' => 'dukandar']) ?>
 
                             <div class="mb-4">
                                 <label class="form-label fw-semibold small text-muted">Account Password (Min 6 characters) <span class="text-danger">*</span></label>
@@ -324,15 +307,27 @@ $shopTypes    = \App\Services\Card\SolqamGeoCatalog::merchantCategories();
                                 <div class="form-text text-muted" style="font-size: 0.75rem;">Must be at least 6 characters. Numbers, letters, and symbols are supported.</div>
                             </div>
 
+                            <div class="border rounded-4 p-3 mb-4" style="background:#F8FAFC;">
+                                <div class="small fw-bold text-uppercase text-muted mb-2" style="letter-spacing:.06em;">Starting program</div>
+                                <p class="mb-1 fw-semibold">Solqam Merchant · customer benefit 5%</p>
+                                <p class="small text-muted mb-0">A new shop always starts here. Category and benefit stay fixed at Solqam Merchant and 5%. After the shop is approved and you start scanning, you can open Change category and apply for Silver Solqam Merchant, Gold Solqam Merchant, Diamond Solqam Merchant, or Platinum Solqam Merchant. Solqam Admin confirms on WhatsApp, then sets the category and a benefit from 2% to 5%.</p>
+                            </div>
+
                             <button type="submit" id="dukandarSubmitBtn" class="btn btn-sol-primary w-100 py-2.5 rounded-pill fw-bold shadow-sm">
                                 Register Merchant Account &amp; Verify Email OTP <i class="bi bi-arrow-right ms-1"></i>
                             </button>
                         </form>
                     </div>
+                    <?php endif; ?>
                 </div>
 
                 <div class="text-center mt-4 small text-secondary">
                     Already registered? <a href="<?= site_url('login') ?>" class="fw-bold text-decoration-none" style="color: var(--sol-primary);">Sign In</a>
+                    <div class="mt-2">
+                        <?php if ($defaultRole !== 'customer'): ?><a href="<?= site_url('register/customer') ?>">Customer registration</a><?php endif; ?>
+                        <?php if ($defaultRole !== 'dukandar'): ?><?= $defaultRole !== 'customer' ? ' · ' : '' ?><a href="<?= site_url('register/merchant') ?>">Merchant registration</a><?php endif; ?>
+                        <?php if ($defaultRole !== 'seller'): ?> · <a href="<?= site_url('register/seller') ?>">Online seller registration</a><?php endif; ?>
+                    </div>
                 </div>
                 <?= view('partials/guest_cta') ?>
             </div>
@@ -630,6 +625,16 @@ function validateDukandarForm(e) {
     if (!addressEl.value.trim() || addressEl.value.trim().length < 8) {
         errors.push("Complete shop address is required.");
         addressEl.classList.add('is-invalid');
+    }
+
+    const locLat = document.getElementById('dukandarLat');
+    const locLng = document.getElementById('dukandarLng');
+    const locUrl = document.getElementById('dukandarLocationUrl');
+    const hasPin = locLat && locLng && locLat.value.trim() !== '' && locLng.value.trim() !== '';
+    const hasLink = locUrl && /google\.|maps\.app\.goo\.gl|goo\.gl\/maps/i.test(locUrl.value.trim());
+    if (!hasPin && !hasLink) {
+        errors.push("Shop location is required. Use your current location or paste a Google Maps link.");
+        if (locUrl) locUrl.classList.add('is-invalid');
     }
 
     if (!passEl.value || passEl.value.length < 6) {

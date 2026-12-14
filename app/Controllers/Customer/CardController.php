@@ -17,11 +17,34 @@ class CardController extends BaseController
         }
         $net  = new CardNetworkService();
         $pack = $net->customerDashboard($userId);
+        $shop = $net->profileForUser($userId);
+        if ($shop) {
+            $pack['card']['program_mark'] = merchant_program_mark($shop['program_tier'] ?? 'solqam');
+            $pack['card']['holder_name']  = (string) ($shop['shop_name'] ?? session()->get('user.name'));
+        }
+
+        $nearFilters = ['near' => 'all'];
+        try {
+            $user = (new \App\Models\UserModel())->find($userId) ?: [];
+            $dashCity = trim((string) ($user['city'] ?? ''));
+            if ($dashCity === '') {
+                $addr = \Config\Database::connect()->table('addresses')
+                    ->where('user_id', $userId)
+                    ->orderBy('is_default', 'DESC')
+                    ->orderBy('id', 'DESC')
+                    ->get()->getRowArray();
+                $dashCity = trim((string) ($addr['city'] ?? ''));
+            }
+            if ($dashCity !== '') {
+                $nearFilters['near_city'] = $dashCity;
+            }
+        } catch (\Throwable $e) {
+        }
 
         return view('customer/card/dashboard', array_merge($pack, [
             'title'   => 'Solqam Marketplace Card — Solqam',
             'filters' => ['q' => '', 'city' => '', 'category' => ''],
-            'shops'   => $net->shops(),
+            'shops'   => $net->shops($nearFilters),
             'cities'  => $net->cities(),
             'holder'  => (string) session()->get('user.name'),
         ]));
@@ -76,20 +99,43 @@ class CardController extends BaseController
     public function shops()
     {
         $net     = new CardNetworkService();
+        $userId  = (int) session()->get('user.id');
         $filters = [
-            'q'        => trim((string) $this->request->getGet('q')),
-            'city'     => trim((string) $this->request->getGet('city')),
-            'category' => trim((string) $this->request->getGet('category')),
-            'lat'      => $this->request->getGet('lat'),
-            'lng'      => $this->request->getGet('lng'),
+            'q'            => trim((string) $this->request->getGet('q')),
+            'city'         => trim((string) $this->request->getGet('city')),
+            'category'     => trim((string) $this->request->getGet('category')),
+            'program_tier' => trim((string) $this->request->getGet('program_tier')),
+            'lat'          => $this->request->getGet('lat'),
+            'lng'          => $this->request->getGet('lng'),
+            'near'         => trim((string) $this->request->getGet('near')) === 'nearby' ? 'nearby' : 'all',
         ];
+        $customerCity = '';
+        if ($userId > 0) {
+            try {
+                $user = (new \App\Models\UserModel())->find($userId) ?: [];
+                $customerCity = trim((string) ($user['city'] ?? ''));
+                if ($customerCity === '') {
+                    $addr = \Config\Database::connect()->table('addresses')
+                        ->where('user_id', $userId)
+                        ->orderBy('is_default', 'DESC')
+                        ->orderBy('id', 'DESC')
+                        ->get()->getRowArray();
+                    $customerCity = trim((string) ($addr['city'] ?? ''));
+                }
+                if ($customerCity !== '' && $filters['city'] === '') {
+                    $filters['near_city'] = $customerCity;
+                }
+            } catch (\Throwable $e) {
+            }
+        }
 
         return view('customer/card/shops', [
-            'title'      => 'Shops that accept Solqam Card — Solqam Marketplace',
-            'shops'      => $net->shops($filters),
-            'filters'    => $filters,
-            'cities'     => $net->cities(),
-            'categories' => \App\Services\Card\SolqamGeoCatalog::merchantCategories() ?: CardNetworkService::CATEGORIES,
+            'title'         => 'Shops that accept Solqam Card — Solqam Marketplace',
+            'shops'         => $net->shops($filters),
+            'filters'       => $filters,
+            'cities'        => $net->cities(),
+            'categories'    => \App\Services\Card\SolqamGeoCatalog::merchantCategories() ?: CardNetworkService::CATEGORIES,
+            'customerCity'  => $customerCity,
         ]);
     }
 

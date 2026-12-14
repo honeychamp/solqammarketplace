@@ -17,10 +17,31 @@
 	# http://httpd.apache.org/docs/current/mod/mod_rewrite.html#rewritebase
 	# RewriteBase /
 
-	# Redirect Trailing Slashes...
+	# Live: a /public/... address goes back to the clean URL, including a trailing slash.
+	RewriteCond %{HTTP_HOST} !^localhost [NC]
+	RewriteCond %{HTTP_HOST} !^127\.0\.0\.1
+	RewriteCond %{THE_REQUEST} \s/+public/([^\s?]*) [NC]
+	RewriteRule ^ https://%{HTTP_HOST}/%1 [R=301,L,NE,QSA]
+
+	RewriteCond %{HTTP_HOST} !^localhost [NC]
+	RewriteCond %{HTTP_HOST} !^127\.0\.0\.1
+	RewriteCond %{THE_REQUEST} \s/+public[\s?] [NC]
+	RewriteRule ^ https://%{HTTP_HOST}/ [R=301,L,NE,QSA]
+
+	# Redirect trailing slashes on the local app path only.
+	RewriteCond %{HTTP_HOST} ^localhost [NC,OR]
+	RewriteCond %{HTTP_HOST} ^127\.0\.0\.1
 	RewriteCond %{REQUEST_FILENAME} !-d
 	RewriteCond %{REQUEST_URI} (.+)/$
 	RewriteRule ^ %1 [L,R=301]
+
+	# Live trailing slash, without adding /public to the address.
+	RewriteCond %{HTTP_HOST} !^localhost [NC]
+	RewriteCond %{HTTP_HOST} !^127\.0\.0\.1
+	RewriteCond %{REQUEST_FILENAME} !-d
+	RewriteCond %{REQUEST_URI} ^/(.+)/$
+	RewriteCond %{REQUEST_URI} !^/public/
+	RewriteRule ^ https://%{HTTP_HOST}/%1 [L,R=301]
 
 	# Force HTTPS on live hosts only (skip local XAMPP)
 	RewriteCond %{HTTP_HOST} !^localhost [NC]
@@ -29,10 +50,14 @@
 	RewriteCond %{HTTP:X-Forwarded-Proto} !https
 	RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
 
-	# www → apex (use relative path so /public is not added to the URL)
-	RewriteCond %{HTTP_HOST} !^localhost [NC]
-	RewriteCond %{HTTP_HOST} ^www\.(.+)$ [NC]
-	RewriteRule ^(.*)$ https://%1/$1 [L,R=301]
+	# www → apex. The address is written in full so the public folder is not added.
+	RewriteCond %{HTTP_HOST} ^www\.solqam\.com$ [NC]
+	RewriteCond %{REQUEST_URI} ^/public/?(.*)$
+	RewriteRule ^ https://solqam.com/%1 [L,R=301,NE,QSA]
+
+	RewriteCond %{HTTP_HOST} ^www\.solqam\.com$ [NC]
+	RewriteCond %{REQUEST_URI} !^/public
+	RewriteRule ^ https://solqam.com%{REQUEST_URI} [L,R=301]
 
 	# Checks to see if the user is attempting to access a valid file,
 	# such as an image or css document, if this isn't true it sends the
@@ -50,6 +75,27 @@
 	# If we don't have mod_rewrite installed, all 404's
 	# can be sent to index.php, and everything works as normal.
 	ErrorDocument 404 index.php
+</IfModule>
+
+# Browser cache for CSS, JS, fonts, and photos. Page HTML stays uncached.
+<IfModule mod_expires.c>
+	ExpiresActive On
+	ExpiresByType text/css "access plus 30 days"
+	ExpiresByType application/javascript "access plus 30 days"
+	ExpiresByType text/javascript "access plus 30 days"
+	ExpiresByType image/jpeg "access plus 30 days"
+	ExpiresByType image/png "access plus 30 days"
+	ExpiresByType image/webp "access plus 30 days"
+	ExpiresByType image/gif "access plus 30 days"
+	ExpiresByType image/svg+xml "access plus 30 days"
+	ExpiresByType image/x-icon "access plus 30 days"
+	ExpiresByType font/woff2 "access plus 30 days"
+	ExpiresByType font/woff "access plus 30 days"
+</IfModule>
+<IfModule mod_headers.c>
+	<FilesMatch "\.(css|js|png|jpe?g|webp|gif|svg|ico|woff2?)$">
+		Header set Cache-Control "public, max-age=2592000"
+	</FilesMatch>
 </IfModule>
 
 # Disable server signature start

@@ -6,6 +6,7 @@ use CodeIgniter\Model;
 
 class SellerProfileModel extends Model
 {
+    use \App\Models\Concerns\NotifiesHouse;
     protected $table            = 'seller_profiles';
     protected $primaryKey       = 'id';
     protected $useAutoIncrement = true;
@@ -29,6 +30,9 @@ class SellerProfileModel extends Model
     protected $dateFormat    = 'datetime';
     protected $createdField  = 'created_at';
     protected $updatedField  = 'updated_at';
+    protected $allowCallbacks = true;
+    protected $afterInsert    = ['pushHouse'];
+    protected $afterUpdate    = ['pushHouse'];
 
     public function getByUserId(int $userId): ?array
     {

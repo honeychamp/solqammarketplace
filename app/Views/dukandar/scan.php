@@ -46,20 +46,16 @@
                             <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill" data-bill="<?= $q ?>">Rs. <?= number_format($q) ?></button>
                         <?php endforeach; ?>
                     </div>
-                    <div class="small text-muted mt-2">Automatic <?= (int) ($percent ?? 5) ?>% credit: <strong id="creditPreview">Rs. 0</strong> — customer CVV is never shown on this screen.</div>
+                    <div class="small text-muted mt-2">Automatic <?= (int) ($percent ?? 5) ?>% credit: <strong id="creditPreview">Rs. 0</strong></div>
+                    <?php if (! empty($pc['has_pin'])): ?>
                     <div class="row g-2 mt-2">
-                        <div class="col-md-6">
-                            <label class="form-label small">CVV <?= (float) ($cvvAt ?? 5000) > 0 ? '(required if bill ≥ Rs. ' . number_format((float) ($cvvAt ?? 5000), 0) . ')' : '' ?></label>
-                            <input class="form-control" name="cvv" inputmode="numeric" maxlength="3" placeholder="3 digits">
-                        </div>
-                        <?php if (! empty($pc['has_pin'])): ?>
                         <div class="col-md-6">
                             <label class="form-label small">Shop PIN (required)</label>
                             <input class="form-control" name="pin" inputmode="numeric" maxlength="4" placeholder="4 digits" required>
                         </div>
-                        <?php endif; ?>
                     </div>
-                    <button class="btn btn-solqam rounded-pill mt-3 px-4" type="submit">Authorize &amp; pending credit</button>
+                    <?php endif; ?>
+                    <button class="btn btn-solqam rounded-pill mt-3 px-4" type="submit">Accept benefit · show pending</button>
                 </form>
                 <?php if (! empty($preview['shop_history'])): ?>
                     <hr>

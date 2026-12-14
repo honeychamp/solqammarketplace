@@ -56,7 +56,7 @@ class SellerController extends BaseController
     public function show($id)
     {
         $seller = $this->sellerProfileModel
-            ->select('seller_profiles.*, users.name as owner_name, users.email as owner_email, users.phone as owner_phone, users.status as user_status, users.created_at as registered_date')
+            ->select('seller_profiles.*, users.name as owner_name, users.email as owner_email, users.phone as owner_phone, users.status as user_status, users.city as user_city, users.province as user_province, users.division_code, users.city_code, users.created_at as registered_date')
             ->join('users', 'users.id = seller_profiles.user_id')
             ->where('seller_profiles.id', (int) $id)
             ->first();
@@ -87,6 +87,92 @@ class SellerController extends BaseController
             'dueLines'   => $dues->linesForSeller((int) $seller['user_id']),
             'life'       => $life,
         ]);
+    }
+
+    public function updateDetails($id)
+    {
+        $profile = $this->sellerProfileModel->find((int) $id);
+        if (! $profile) {
+            return redirect()->to('/admin/sellers')->with('error', 'Seller profile not found.');
+        }
+
+        $store   = trim((string) $this->request->getPost('store_name'));
+        $name    = trim((string) $this->request->getPost('owner_name'));
+        $address = trim((string) $this->request->getPost('business_address'));
+        $email   = trim((string) $this->request->getPost('email'));
+        $phone   = preg_replace('/[^0-9]/', '', (string) $this->request->getPost('phone')) ?? '';
+        if ($store === '' || $name === '' || strlen($address) < 8) {
+            return redirect()->back()->withInput()->with('error', 'Store name, owner name and a complete address are required.');
+        }
+        if (! filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            return redirect()->back()->withInput()->with('error', 'A valid email is required.');
+        }
+
+        $ownerId = (int) $profile['user_id'];
+        if ($this->userModel->where('email', $email)->where('id !=', $ownerId)->first()) {
+            return redirect()->back()->withInput()->with('error', 'This email is already used by another account.');
+        }
+        if ($phone !== '' && $this->userModel->where('phone', $phone)->where('id !=', $ownerId)->first()) {
+            return redirect()->back()->withInput()->with('error', 'This mobile is already used by another account.');
+        }
+
+        $city = trim((string) $this->request->getPost('city'));
+        $this->sellerProfileModel->update((int) $id, [
+            'store_name'             => $store,
+            'business_name'          => trim((string) $this->request->getPost('business_name')),
+            'cnic_or_ntn'            => trim((string) $this->request->getPost('cnic_or_ntn')),
+            'business_address'       => $address,
+            'city'                   => $city,
+            'bank_account_title'     => trim((string) $this->request->getPost('bank_account_title')),
+            'bank_name'              => trim((string) $this->request->getPost('bank_name')),
+            'account_number_or_iban' => trim((string) $this->request->getPost('account_number_or_iban')),
+        ]);
+
+        $userUpdate = [
+            'name'     => $name,
+            'email'    => $email,
+            'city'     => $city,
+            'province' => trim((string) $this->request->getPost('province')),
+        ];
+        if ($phone !== '') {
+            $userUpdate['phone'] = $phone;
+        }
+        $this->userModel->skipValidation(true);
+        if (! $this->userModel->update($ownerId, $userUpdate)) {
+            return redirect()->back()->withInput()->with('error', 'Seller account could not be saved.');
+        }
+
+        return redirect()->to('/admin/sellers/' . (int) $id)->with('success', 'Seller details saved.');
+    }
+
+    public function suspend($id)
+    {
+        $profile = $this->sellerProfileModel->find((int) $id);
+        if (! $profile) {
+            return redirect()->to('/admin/sellers')->with('error', 'Seller profile not found.');
+        }
+
+        if ((string) ($profile['approval_status'] ?? '') === 'suspended') {
+            $this->sellerProfileModel->update((int) $id, [
+                'approval_status'  => 'approved',
+                'rejection_reason' => null,
+            ]);
+            $this->userModel->skipValidation(true)->update((int) $profile['user_id'], ['status' => 'active']);
+
+            return redirect()->back()->with('success', 'Seller opened again. They can sign in and run the store.');
+        }
+
+        $reason = trim((string) ($this->request->getPost('rejection_reason') ?: $this->request->getPost('reason')));
+        if ($reason === '') {
+            $reason = 'Suspended by Admin';
+        }
+        $this->sellerProfileModel->update((int) $id, [
+            'approval_status'  => 'suspended',
+            'rejection_reason' => $reason,
+        ]);
+        $this->userModel->skipValidation(true)->update((int) $profile['user_id'], ['status' => 'suspended']);
+
+        return redirect()->back()->with('success', 'Seller suspended. They cannot sign in until you open the account again.');
     }
 
     public function approve($id)

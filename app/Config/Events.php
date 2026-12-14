@@ -67,6 +67,7 @@ Events::on('post_controller_constructor', static function (): void {
     }
     try {
         \App\Services\Platform\SchemaHeal::ensureCardNetwork();
+        \App\Services\Order\CustomerOrderSignal::ensure();
     } catch (\Throwable $e) {
         log_message('error', 'Card network schema: ' . $e->getMessage());
     }

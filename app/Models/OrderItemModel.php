@@ -6,6 +6,7 @@ use CodeIgniter\Model;
 
 class OrderItemModel extends Model
 {
+    use \App\Models\Concerns\NotifiesHouse;
     protected $table            = 'order_items';
     protected $primaryKey       = 'id';
     protected $useAutoIncrement = true;
@@ -35,6 +36,9 @@ class OrderItemModel extends Model
     protected $dateFormat    = 'datetime';
     protected $createdField  = 'created_at';
     protected $updatedField  = 'updated_at';
+    protected $allowCallbacks = true;
+    protected $afterInsert    = ['pushHouse'];
+    protected $afterUpdate    = ['pushHouse'];
 
     public function getOrderItems(int $orderId): array
     {

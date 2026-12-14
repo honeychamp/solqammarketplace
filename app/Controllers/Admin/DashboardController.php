@@ -190,6 +190,7 @@ class DashboardController extends BaseController
             'walletCashback'        => $walletCashback,
             'walletSpend'           => $walletSpend,
             'codDueSnap'            => $dueSnap,
+            'buyerSignal'           => \App\Services\Order\CustomerOrderSignal::tallyOrders(),
         ]);
     }
 }

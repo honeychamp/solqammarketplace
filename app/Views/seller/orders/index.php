@@ -51,6 +51,11 @@
                             <td>
                                 <div><?= esc($item['customer_name']) ?></div>
                                 <small class="text-muted"><i class="bi bi-telephone me-1"></i> <?= esc(pk_local_phone($item['customer_phone'] ?? $item['recipient_phone'] ?? '') ?: ($item['customer_phone'] ?? '')) ?></small>
+                                <?= view('partials/customer_order_mark', [
+                                    'signal' => $item['order_signal'] ?? '',
+                                    'flag'   => $item['phone_flag'] ?? '',
+                                    'count'  => $item['order_count'] ?? 0,
+                                ]) ?>
                                 <?php if (!empty($item['customer_id'])): ?>
                                     <div><a class="small" href="<?= site_url('seller/customers/' . $item['customer_id']) ?>">360 profile</a></div>
                                 <?php endif; ?>

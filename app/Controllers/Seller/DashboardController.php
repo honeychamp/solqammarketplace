@@ -146,6 +146,7 @@ class DashboardController extends BaseController
             'slaConfirmHours' => $confirmH,
             'slaShipHours'    => $shipH,
             'dueSummary'      => (new \App\Services\Commission\SellerDueService())->summary($sellerId),
+            'buyerSignal'     => \App\Services\Order\CustomerOrderSignal::tallyOrders($sellerId),
         ]);
     }
 

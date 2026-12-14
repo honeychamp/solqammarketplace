@@ -108,6 +108,12 @@ class OrderService
         }
 
         $address = (new AddressModel())->find($addressId);
+        $buyer = (new UserModel())->find($userId) ?: [];
+        foreach ([(string) ($address['phone'] ?? ''), (string) ($buyer['phone'] ?? '')] as $blockPhone) {
+            if (CustomerOrderSignal::blocked($blockPhone)) {
+                throw new RuntimeException('This mobile number is blocked. Solqam cannot take another order from this number.');
+            }
+        }
         $shippingQuote = $this->shippingService->quote(
             $address['city'] ?? null,
             $address['province'] ?? null,

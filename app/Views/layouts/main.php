@@ -8,12 +8,13 @@
     <?= view('partials/pwa') ?>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
     <link rel="dns-prefetch" href="https://cdn.jsdelivr.net">
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-    <link rel="stylesheet" href="<?= base_url('assets/css/solqam-premium.css') ?>?v=20261130b">
-    <link rel="stylesheet" href="<?= base_url('assets/css/solqam-responsive.css') ?>?v=20261130b">
+    <link rel="stylesheet" href="<?= base_url('assets/css/solqam-premium.css') ?>?v=20261212k">
+    <link rel="stylesheet" href="<?= base_url('assets/css/solqam-responsive.css') ?>?v=20261212i">
     <?php if (is_file(APPPATH . 'Views/partials/marketing_tags.php')): ?>
         <?= view('partials/marketing_tags') ?>
     <?php endif; ?>
@@ -221,6 +222,12 @@ $showMobileTab = $tabUriEarly !== 'checkout' && ! str_starts_with($tabUriEarly, 
                         <span><i class="bi bi-patch-check-fill text-info me-1"></i> SECP Registered</span>
                         <span><i class="bi bi-shield-lock-fill text-success me-1"></i> 256-Bit SSL Secured</span>
                     </div>
+                    <div class="footer-play">
+                        <p>Solqam app is on Google Play.</p>
+                        <a class="play-badge" href="https://play.google.com/store/apps/details?id=com.solqam.marketplace" target="_blank" rel="noopener noreferrer">
+                            <img src="<?= base_url('assets/images/google-play-badge.png') ?>?v=20261212h" alt="Get the Solqam app on Google Play" width="180" height="53">
+                        </a>
+                    </div>
                 </div>
 
                 <div class="col-6 col-lg-2 col-md-3">
@@ -239,8 +246,10 @@ $showMobileTab = $tabUriEarly !== 'checkout' && ! str_starts_with($tabUriEarly, 
                 <div class="col-6 col-lg-2 col-md-3">
                     <h6>Sell on Solqam</h6>
                     <ul class="list-unstyled mb-0">
-                        <li><a href="<?= site_url('register?role=seller') ?>" class="<?= footer_link_class('register', 'role', 'seller') ?>">Seller Registration</a></li>
-                        <li><a href="<?= site_url('register?role=merchant') ?>" class="<?= footer_link_class('register', 'role', 'merchant') ?>">Merchant Registration</a></li>
+                        <li><a href="<?= site_url('register/customer') ?>" class="<?= footer_link_class('register/customer') ?>">Customer Registration</a></li>
+                        <li><a href="<?= site_url('register/seller') ?>" class="<?= footer_link_class('register/seller') ?>">Seller Registration</a></li>
+                        <li><a href="<?= site_url('merchant') ?>" class="<?= footer_link_class('merchant') ?>">Merchant Program</a></li>
+                        <li><a href="<?= site_url(session()->get('user.isLoggedIn') ? 'merchant/join' : 'register/merchant') ?>" class="<?= footer_link_class('register/merchant') ?>">Merchant Registration</a></li>
                         <li><a href="<?= site_url('login') ?>" class="<?= footer_link_class('login') ?>">Seller Hub Login</a></li>
                         <li><a href="<?= site_url('commission') ?>" class="<?= footer_link_class('commission') ?>">Commission Structure</a></li>
                         <li><a href="<?= site_url('seller-policies') ?>" class="<?= footer_link_class('seller-policies') ?>">Seller Policies</a></li>

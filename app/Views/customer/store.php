@@ -22,7 +22,7 @@
                 <a href="<?= site_url('product/' . $product['id']) ?>" class="text-decoration-none">
                     <div class="solqam-product-card h-100">
                         <div class="card-media">
-                            <img src="<?= esc($product['primary_image'] ?: base_url('assets/images/product-placeholder.svg')) ?>" alt="<?= esc($product['name']) ?>">
+                            <img src="<?= esc(! empty($product['primary_image']) ? media_thumb_url($product['primary_image'], 480) : base_url('assets/images/product-placeholder.svg')) ?>" alt="<?= esc($product['name']) ?>" loading="lazy" decoding="async">
                             <?= cashback_chip($product) ?>
                         </div>
                         <div class="card-body">

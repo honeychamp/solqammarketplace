@@ -199,14 +199,14 @@ body {
     text-decoration: none;
 }
 .brand-badge-logo img {
-    height: 54px;
+    height: 78px;
     width: auto;
-    max-width: 230px;
+    max-width: 300px;
     object-fit: contain;
     display: block;
 }
 @media (max-width: 575.98px) {
-    .brand-badge-logo img { height: 44px; max-width: 170px; }
+    .brand-badge-logo img { height: 60px; max-width: 220px; }
     .sf-header-brand,
     .sf-header-actions { min-height: 44px; }
 }
@@ -295,8 +295,16 @@ body {
     color: var(--sol-text-muted);
     margin-top: 5px;
     display: flex;
-    gap: 12px;
-    overflow-x: auto;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 12px;
+    max-width: 100%;
+    overflow: visible;
+    white-space: normal;
+}
+.quick-tags span,
+.quick-tags a {
+    flex: 0 0 auto;
     white-space: nowrap;
 }
 
@@ -1094,6 +1102,35 @@ body {
 .solqam-footer .footer-copy a {
     display: inline;
     margin-bottom: 0;
+}
+
+.footer-play {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    flex-wrap: nowrap;
+    gap: 10px;
+    margin-top: 16px;
+}
+.footer-play p {
+    margin: 0;
+    color: #F8FAFC;
+    font-size: 0.92rem;
+    font-weight: 700;
+}
+.solqam-footer a.play-badge {
+    display: inline-flex;
+    margin: 0;
+    line-height: 0;
+}
+.solqam-footer a.play-badge:hover {
+    transform: none;
+}
+.footer-play img {
+    height: 48px;
+    width: auto;
+    max-width: 150px;
+    display: block;
 }
 
 .payment-badge-grid {
@@ -1952,6 +1989,14 @@ body:has(.modal.pdp-lightbox.show) .modal-backdrop { z-index: 1990; }
         radial-gradient(520px 220px at -5% 110%, rgba(245, 158, 11, 0.28), transparent 50%),
         linear-gradient(128deg, #07176E 0%, #0B30E6 52%, #059669 128%);
 }
+.shop-gallery-board { display: flex; flex-wrap: wrap; gap: 8px; }
+.shop-gallery-tile { width: 92px; border: 1px solid #e2e8f0; border-radius: 10px; overflow: hidden; background: #fff; }
+.shop-gallery-tile img { width: 92px; height: 76px; object-fit: cover; display: block; }
+.shop-gallery-remove { display: block; font-size: 11px; text-align: center; padding: 2px 0; margin: 0; }
+.mp-shop-gallery { display: flex; gap: 4px; overflow-x: auto; background: #f8fafc; }
+.mp-shop-gallery a { flex: 0 0 auto; }
+.mp-shop-gallery img { height: 140px; width: 132px; object-fit: cover; display: block; }
+.mp-shop-gallery a:first-child img { width: 180px; }
 .mhub-photo {
     width: 72px;
     height: 72px;

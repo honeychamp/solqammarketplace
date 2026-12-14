@@ -44,7 +44,8 @@
                             </td>
                             <td>
                                 <div><?= esc($s['owner_name']) ?></div>
-                                <small class="text-muted"><i class="bi bi-telephone me-1"></i> <?= esc(pk_local_phone($s['owner_phone'] ?? '') ?: ($s['owner_phone'] ?? '')) ?></small>
+                                <small class="text-muted"><i class="bi bi-telephone me-1"></i> <?= esc(account_phone_label($s['owner_phone'] ?? '')) ?></small>
+                                <div class="small text-muted"><?= esc(account_email_label($s['owner_email'] ?? '')) ?></div>
                             </td>
                             <td><?= esc($s['city'] ?: 'Pakistan') ?></td>
                             <td>
@@ -59,10 +60,22 @@
                                     <?= ucfirst($s['approval_status']) ?>
                                 </span>
                             </td>
-                            <td class="text-end">
+                            <td class="text-end text-nowrap">
                                 <a href="<?= site_url('admin/sellers/' . $s['id']) ?>" class="btn btn-sm btn-outline-primary rounded-pill px-3">
-                                    View Details
+                                    Details
                                 </a>
+                                <?php if (($s['approval_status'] ?? '') === 'approved'): ?>
+                                    <form class="d-inline" method="post" action="<?= site_url('admin/sellers/' . (int) $s['id'] . '/suspend') ?>" onsubmit="var r=prompt('Suspend reason'); if(!r) return false; this.querySelector('[name=reason]').value=r;">
+                                        <?= csrf_field() ?>
+                                        <input type="hidden" name="reason" value="Suspended by Admin">
+                                        <button class="btn btn-sm btn-outline-danger rounded-pill">Suspend</button>
+                                    </form>
+                                <?php elseif (($s['approval_status'] ?? '') === 'suspended'): ?>
+                                    <form class="d-inline" method="post" action="<?= site_url('admin/sellers/' . (int) $s['id'] . '/suspend') ?>">
+                                        <?= csrf_field() ?>
+                                        <button class="btn btn-sm btn-success rounded-pill">Open again</button>
+                                    </form>
+                                <?php endif; ?>
                             </td>
                         </tr>
                     <?php endforeach; ?>

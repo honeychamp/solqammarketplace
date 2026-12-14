@@ -466,7 +466,7 @@ $soldCount = (int) ($product['sold_count'] ?? 0);
                 <a href="<?= site_url('product/' . $rel['id']) ?>" class="text-decoration-none">
                     <div class="solqam-product-card">
                         <div class="card-media">
-                            <img src="<?= esc($rel['primary_image'] ?: base_url('assets/images/product-placeholder.svg')) ?>" alt="<?= esc($rel['name']) ?>">
+                            <img src="<?= esc(! empty($rel['primary_image']) ? media_thumb_url($rel['primary_image'], 480) : base_url('assets/images/product-placeholder.svg')) ?>" alt="<?= esc($rel['name']) ?>" loading="lazy" decoding="async">
                             <?= cashback_chip($rel) ?>
                         </div>
                         <div class="card-body">
