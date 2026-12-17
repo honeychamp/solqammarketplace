@@ -149,6 +149,47 @@ class MailService
         self::send($email, 'Solqam sign-in — your username', $html);
     }
 
+    public static function sendAccountCreated(array $user, string $kind = 'customer'): bool
+    {
+        $email = (string) ($user['email'] ?? '');
+        $name  = (string) ($user['name'] ?? 'Member');
+        $login = site_url('login');
+        $extra = '<p>Sign in with this email and the password you created.</p>';
+        if ($kind === 'seller') {
+            $extra .= '<p>Your store stays pending until Solqam Admin approves it. After approval you can add products and handle orders. We will email you when the account is approved.</p>';
+        } elseif ($kind === 'merchant') {
+            $extra .= '<p>Your shop stays pending until Solqam Admin approves it. After approval you can scan Solqam Cards. We will email you when the shop is approved.</p>';
+        } else {
+            $extra .= '<p>You can shop, track orders, and open your Solqam Card after you sign in.</p>';
+        }
+        $html = self::wrap(
+            'Your account is ready',
+            '<p>Hello ' . htmlspecialchars($name) . ',</p>'
+            . '<p>You created a Solqam account on this email: <strong>' . htmlspecialchars($email) . '</strong>.</p>'
+            . $extra
+            . '<p><a href="' . htmlspecialchars($login) . '" style="display:inline-block;background:#0B30E6;color:#fff;padding:12px 20px;border-radius:999px;text-decoration:none;font-weight:700;">Sign in</a></p>'
+        );
+
+        return self::send($email, 'Solqam — your account is ready', $html);
+    }
+
+    public static function sendMerchantApproved(array $user, ?array $shop = null): bool
+    {
+        $email = (string) ($user['email'] ?? '');
+        $name  = (string) ($user['name'] ?? 'Merchant');
+        $shopName = (string) ($shop['shop_name'] ?? 'your shop');
+        $hub = site_url('merchant/dashboard');
+        $html = self::wrap(
+            'Merchant account approved',
+            '<p>Hello ' . htmlspecialchars($name) . ',</p>'
+            . '<p>Good news — <strong>' . htmlspecialchars($shopName) . '</strong> has been approved by Solqam Admin.</p>'
+            . '<p>You can now scan Solqam Cards and use the Merchant Hub.</p>'
+            . '<p><a href="' . htmlspecialchars($hub) . '" style="display:inline-block;background:#16A34A;color:#fff;padding:12px 20px;border-radius:999px;text-decoration:none;font-weight:700;">Open Merchant Hub</a></p>'
+        );
+
+        return self::send($email, 'Solqam — your merchant account is approved', $html);
+    }
+
     public static function sendOtp(string $email, string $code, string $purpose = 'signup'): bool
     {
         $label = $purpose === 'password_reset' ? 'password reset' : 'email verification';

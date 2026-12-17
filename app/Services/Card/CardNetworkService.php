@@ -1884,11 +1884,22 @@ class CardNetworkService
         if (! in_array($status, ['approved', 'rejected', 'pending', 'suspended'], true)) {
             throw new RuntimeException('Invalid status.');
         }
+        $existing = $this->shops->find($profileId) ?: [];
         $note = in_array($status, ['rejected', 'suspended'], true) ? $reason : null;
         $this->shops->update($profileId, [
             'approval_status'  => $status,
             'rejection_reason' => $note,
         ]);
+        if ($status === 'approved' && ($existing['approval_status'] ?? '') !== 'approved') {
+            $user = (new UserModel())->find((int) ($existing['user_id'] ?? 0));
+            if ($user) {
+                try {
+                    \App\Services\Mail\MailService::sendMerchantApproved($user, $existing);
+                } catch (\Throwable $e) {
+                    log_message('error', 'Merchant approval email failed: ' . $e->getMessage());
+                }
+            }
+        }
     }
 
     public function extractCardCode(string $raw): string

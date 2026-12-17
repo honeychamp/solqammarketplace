@@ -408,7 +408,16 @@ class AuthController extends BaseController
                 $cat = \App\Services\Card\SolqamGeoCatalog::resolveMerchantCategory((string) ($post['category'] ?? ''));
                 $post['category']      = $cat['name'];
                 $post['category_code'] = $cat['code'];
-                $location = merchant_read_location($post['lat'] ?? '', $post['lng'] ?? '', $post['location_url'] ?? '', true);
+                $location = merchant_location_for_shop(
+                    $post['lat'] ?? '',
+                    $post['lng'] ?? '',
+                    $post['location_url'] ?? '',
+                    (string) ($post['address'] ?? ''),
+                    (string) ($post['area'] ?? ''),
+                    (string) ($post['city'] ?? ''),
+                    (string) ($post['province'] ?? ''),
+                    true
+                );
                 if ($location['error']) {
                     return redirect()->to($this->registerBackPath($role))->withInput()->with('errors', [
                         'location_url' => $location['error'],
@@ -488,15 +497,36 @@ class AuthController extends BaseController
                 }
 
                 session()->remove('register_draft');
-                session()->set('pending_verify_phone', $result['phone']);
+                session()->remove('pending_verify_phone');
                 session()->set('pending_login_email', trim((string) ($post['email'] ?? '')));
 
-                $mailOk = \App\Services\Mail\MailService::$lastOk;
-                $flash = $mailOk
-                    ? 'Account created. We sent a verification code to your email. Check inbox and spam.'
-                    : self::otpMailFailMessage((string) ($post['email'] ?? ''));
+                $user = $this->userModel->find((int) ($result['user_id'] ?? 0)) ?? [];
+                \App\Services\Marketing\MarketingService::rememberLead([
+                    'email' => (string) ($user['email'] ?? $post['email'] ?? ''),
+                    'phone' => (string) ($user['phone'] ?? $post['phone'] ?? ''),
+                    'name'  => (string) ($user['name'] ?? $post['name'] ?? ''),
+                ]);
+                \App\Services\Marketing\MarketingService::track('CompleteRegistration', [
+                    'email'        => (string) ($user['email'] ?? $post['email'] ?? ''),
+                    'phone'        => (string) ($user['phone'] ?? $post['phone'] ?? ''),
+                    'name'         => (string) ($user['name'] ?? $post['name'] ?? ''),
+                    'external_id'  => (string) ($user['id'] ?? ''),
+                    'content_name' => $role === 'dukandar' ? 'merchant' : $role,
+                ]);
 
-                return redirect()->to('/verify-otp')->with($mailOk ? 'success' : 'error', $flash);
+                $mailOk = \App\Services\Mail\MailService::$lastOk;
+                if ($role === 'seller') {
+                    $flash = 'Account created. Sign in with your email and password. Your store stays pending until Solqam approves it.';
+                } elseif ($role === 'dukandar') {
+                    $flash = 'Account created. Sign in, then open Merchant Hub. Scanning starts after Solqam approves your shop.';
+                } else {
+                    $flash = 'Account created. Sign in with your email and the password you created.';
+                }
+                if ($mailOk) {
+                    $flash .= ' We emailed this address to confirm the account.';
+                }
+
+                return redirect()->to('/login')->with('success', $flash);
 
             } catch (Exception $e) {
                 return redirect()->to($this->registerBackPath($role))->withInput()->with('error', $e->getMessage());
@@ -517,86 +547,16 @@ class AuthController extends BaseController
 
     public function verifyOtp()
     {
-        if ($this->request->getGet('phone')) {
-            session()->set('pending_verify_phone', (string) $this->request->getGet('phone'));
+        session()->remove('pending_verify_phone');
 
-            return redirect()->to('/verify-otp');
-        }
-
-        $phone = (string) (session()->get('pending_verify_phone') ?? '');
-
-        if ($this->request->is('post')) {
-            if ($phone === '') {
-                return redirect()->to('/register')->with('error', 'Start from registration. Your session expired.');
-            }
-            $otp = $this->request->getPost('otp');
-
-            if ($this->authService->verifySignupOtp($phone, $otp)) {
-                $user = $this->userModel->where('phone', $phone)->first();
-                session()->remove('pending_verify_phone');
-                $email = trim((string) ($user['email'] ?? ''));
-                if ($email !== '') {
-                    session()->set('pending_login_email', $email);
-                }
-
-                \App\Services\Marketing\MarketingService::rememberLead([
-                    'email' => (string) ($user['email'] ?? ''),
-                    'phone' => (string) ($user['phone'] ?? ''),
-                    'name'  => (string) ($user['name'] ?? ''),
-                ]);
-                \App\Services\Marketing\MarketingService::track('CompleteRegistration', [
-                    'email'       => (string) ($user['email'] ?? ''),
-                    'phone'       => (string) ($user['phone'] ?? ''),
-                    'name'        => (string) ($user['name'] ?? ''),
-                    'external_id' => (string) ($user['id'] ?? ''),
-                    'content_name'=> (string) ($user['role'] ?? 'customer'),
-                ]);
-
-                $msg = ($user['role'] ?? '') === 'seller'
-                    ? 'Email verified. Sign in with your email and password. Your store stays pending until Solqam approves it.'
-                    : (is_merchant_intent()
-                        ? 'Email verified. Sign in, then open Merchant Hub. Scanning starts after Solqam approves your shop.'
-                        : 'Email verified. Sign in with your email and the password you created.');
-
-                return redirect()->to('/login')->with('success', $msg);
-            }
-
-            return redirect()->to('/verify-otp')->with('error', 'Invalid or expired verification code. Please try again.');
-        }
-
-        if ($phone === '') {
-            return redirect()->to('/register')->with('error', 'Start from registration to verify your email.');
-        }
-
-        $user = $this->userModel->where('phone', $phone)->first();
-
-        return view('auth/verify_otp', [
-            'title' => 'Verify email — Solqam Marketplace',
-            'email' => $user['email'] ?? '',
-        ]);
+        return redirect()->to('/login')->with('success', 'Sign in with your email and password. A signup code is no longer required.');
     }
 
     public function resendSignupOtp()
     {
-        $phone = (string) (session()->get('pending_verify_phone') ?? '');
-        if ($phone === '') {
-            return redirect()->to('/register')->with('error', 'Start from registration to verify your email.');
-        }
-        if (! \App\Services\Auth\RateLimitService::hit('otp_resend', 4)) {
-            return redirect()->to('/verify-otp')->with('error', 'Too many resend attempts. Wait a few minutes.');
-        }
+        session()->remove('pending_verify_phone');
 
-        $this->authService->resendSignupOtp($phone);
-
-        $mailOk = \App\Services\Mail\MailService::$lastOk;
-        $user   = $this->userModel->where('phone', $phone)->first();
-
-        return redirect()->to('/verify-otp')->with(
-            $mailOk ? 'success' : 'error',
-            $mailOk
-                ? 'A new code was sent to your email. Check inbox and spam.'
-                : self::otpMailFailMessage((string) ($user['email'] ?? ''))
-        );
+        return redirect()->to('/login')->with('success', 'Sign in with your email and password. A signup code is no longer required.');
     }
 
     public function forgotPassword()
@@ -697,27 +657,6 @@ class AuthController extends BaseController
         return view('auth/forgot_reset', [
             'title' => 'Set New Password — Solqam Marketplace',
         ]);
-    }
-
-    protected static function otpMailFailMessage(string $email): string
-    {
-        $email = strtolower(trim($email));
-        $host  = strtolower((string) parse_url('http://' . $email, PHP_URL_HOST));
-        if (str_contains($email, '@')) {
-            $host = substr($email, strrpos($email, '@') + 1);
-        }
-        $debug = strtolower(\App\Services\Mail\MailService::$lastError);
-        $sameDomain = $host === 'solqam.com' || str_ends_with($host, '.solqam.com');
-        $unknownBox = str_contains($debug, 'user unknown')
-            || str_contains($debug, 'no such user')
-            || str_contains($debug, 'mailbox unavailable')
-            || str_contains($debug, '550');
-
-        if ($sameDomain || $unknownBox) {
-            return 'Account created, but this email address has no mailbox (so the code could not be delivered). Use a real Gmail, Yahoo or Outlook address — then the code arrives. You can still sign in with your password.';
-        }
-
-        return 'Account created, but the verification email did not send. Use Resend code. Real Gmail/Yahoo inboxes receive OTP when SMTP is working. You can still sign in with your password.';
     }
 
     public function logout()

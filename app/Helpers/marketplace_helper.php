@@ -1049,6 +1049,159 @@ if (! function_exists('merchant_read_location')) {
     }
 }
 
+if (! function_exists('merchant_address_query')) {
+    function merchant_address_query(string $address, string $area = '', string $city = '', string $province = ''): string
+    {
+        $parts = array_filter([
+            trim($address),
+            trim($area),
+            trim($city),
+            trim($province),
+            'Pakistan',
+        ], static fn (string $part): bool => $part !== '');
+
+        return implode(', ', $parts);
+    }
+}
+
+if (! function_exists('merchant_geocode_address')) {
+    /**
+     * Pin a Pakistan address. Returns lat, lng, and a Google Maps link.
+     * A search link is still returned when the pin service is busy.
+     *
+     * @return array{lat:?float,lng:?float,location_url:string}
+     */
+    function merchant_geocode_address(string $address, string $area = '', string $city = '', string $province = ''): array
+    {
+        $query  = merchant_address_query($address, $area, $city, $province);
+        $search = 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode($query);
+        $empty  = ['lat' => null, 'lng' => null, 'location_url' => $search];
+        if (strlen(trim($address)) < 8) {
+            return $empty;
+        }
+
+        $clean = trim((string) preg_replace('/\bnear\b.*$/i', '', $address));
+        $clean = trim($clean, " ,.");
+        $tries = [];
+        foreach ([
+            $query,
+            merchant_address_query($clean, $area, $city, $province),
+            merchant_address_query('', $area, $city, $province),
+            merchant_address_query('', '', $city, $province),
+        ] as $try) {
+            $try = trim($try);
+            if ($try !== '' && $try !== 'Pakistan' && ! in_array($try, $tries, true)) {
+                $tries[] = $try;
+            }
+        }
+
+        foreach ($tries as $i => $try) {
+            if ($i > 0) {
+                usleep(1100000);
+            }
+            $hit = merchant_nominatim_point($try);
+            if ($hit === null) {
+                continue;
+            }
+
+            return [
+                'lat'          => $hit['lat'],
+                'lng'          => $hit['lng'],
+                'location_url' => $search,
+            ];
+        }
+
+        return $empty;
+    }
+}
+
+if (! function_exists('merchant_nominatim_point')) {
+    /** @return array{lat:float,lng:float}|null */
+    function merchant_nominatim_point(string $query): ?array
+    {
+        if (! function_exists('curl_init') || trim($query) === '') {
+            return null;
+        }
+        $endpoint = 'https://nominatim.openstreetmap.org/search?' . http_build_query([
+            'format'       => 'jsonv2',
+            'limit'        => 1,
+            'countrycodes' => 'pk',
+            'q'            => $query,
+        ]);
+        $ch = curl_init($endpoint);
+        curl_setopt_array($ch, [
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_TIMEOUT        => 5,
+            CURLOPT_HTTPHEADER     => [
+                'User-Agent: SolqamMarketplace/1.0 (merchant shop location)',
+                'Accept: application/json',
+            ],
+        ]);
+        $body = curl_exec($ch);
+        curl_close($ch);
+        if (! is_string($body) || $body === '') {
+            return null;
+        }
+        $rows = json_decode($body, true);
+        if (! is_array($rows) || ! isset($rows[0]['lat'], $rows[0]['lon'])) {
+            return null;
+        }
+        $lat = round((float) $rows[0]['lat'], 6);
+        $lng = round((float) $rows[0]['lon'], 6);
+        if ($lat < -90 || $lat > 90 || $lng < -180 || $lng > 180 || ($lat === 0.0 && $lng === 0.0)) {
+            return null;
+        }
+
+        return ['lat' => $lat, 'lng' => $lng];
+    }
+}
+
+if (! function_exists('merchant_location_for_shop')) {
+    /**
+     * Keep a pin or Maps link the merchant already set.
+     * Otherwise pin the complete address and fill the Maps URL.
+     *
+     * @return array{lat:?float,lng:?float,location_url:?string,error:?string,provided:bool}
+     */
+    function merchant_location_for_shop($latRaw, $lngRaw, $urlRaw, string $address, string $area = '', string $city = '', string $province = '', bool $required = true): array
+    {
+        $location = merchant_read_location($latRaw, $lngRaw, $urlRaw, false);
+        if ($location['error']) {
+            return $location;
+        }
+        $hasPin = $location['lat'] !== null && $location['lng'] !== null;
+        $hasUrl = trim((string) ($location['location_url'] ?? '')) !== '';
+        if ($hasPin) {
+            if (! $hasUrl) {
+                $location['location_url'] = 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode($location['lat'] . ',' . $location['lng']);
+            }
+            $location['provided'] = true;
+
+            return $location;
+        }
+        if (strlen(trim($address)) < 8) {
+            if ($required && ! $hasUrl) {
+                $location['error'] = 'Enter the complete shop address. The map pin and link are filled from that address.';
+            }
+            $location['provided'] = $hasUrl;
+
+            return $location;
+        }
+        $found = merchant_geocode_address($address, $area, $city, $province);
+        if ($found['lat'] !== null && $found['lng'] !== null) {
+            $location['lat'] = $found['lat'];
+            $location['lng'] = $found['lng'];
+        }
+        if (! $hasUrl) {
+            $location['location_url'] = $found['location_url'];
+        }
+        $location['error']    = null;
+        $location['provided'] = true;
+
+        return $location;
+    }
+}
+
 if (! function_exists('merchant_maps_url')) {
     function merchant_maps_url(array $shop): string
     {

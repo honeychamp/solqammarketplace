@@ -56,7 +56,7 @@ class AuthController extends BaseApiController
                     'phone'   => $result['phone'],
                 ];
 
-                return $this->respondSuccess($payload, 'Seller registered. Verify the OTP sent to your email.', 201);
+                return $this->respondSuccess($payload, 'Seller registered. Sign in with your email and password. The store stays pending until Admin approves it.', 201);
             }
 
             $result = $this->authService->registerCustomer($input);
@@ -65,7 +65,7 @@ class AuthController extends BaseApiController
                 'phone'   => $result['phone'],
             ];
 
-            return $this->respondSuccess($payload, 'Customer registered. Verify the OTP sent to your email.', 201);
+            return $this->respondSuccess($payload, 'Account created. Sign in with your email and password.', 201);
 
         } catch (Exception $e) {
             return $this->respondFail($e->getMessage(), null, 500);

@@ -37,10 +37,14 @@ class JoinController extends BaseController
             if ($address === '' || strlen($address) < 8) {
                 return redirect()->back()->withInput()->with('error', 'Please enter the complete shop address.');
             }
-            $location = merchant_read_location(
+            $location = merchant_location_for_shop(
                 $this->request->getPost('lat'),
                 $this->request->getPost('lng'),
                 $this->request->getPost('location_url'),
+                $address,
+                (string) $this->request->getPost('area'),
+                (string) ($geo['city_name'] ?? ''),
+                (string) ($geo['province_name'] ?? ''),
                 true
             );
             if ($location['error']) {

@@ -48,7 +48,7 @@ $placement = $placement ?? [];
     $mpTier = \App\Services\Card\MerchantProgram::tierMeta($shop['program_tier'] ?? 'solqam');
     $mpPct  = (int) \App\Services\Card\MerchantProgram::normalizeBenefitPercent($shop['benefit_percent'] ?? 5);
     ?>
-    <div class="row g-3 mt-3">
+    <div class="row g-3 mt-3 hub-phone-hide">
         <div class="col-lg-7">
             <div class="mp-merchant-id-card is-<?= esc($mpTier['tone'] ?? 'navy') ?>">
                 <div class="mp-id-label"><?= esc(strtoupper($mpTier['short'])) ?> merchant identity</div>
@@ -90,7 +90,7 @@ $placement = $placement ?? [];
             <div class="ops-stat"><span>Unpaid benefit pool</span><strong>Rs. <?= number_format(merchant_unpaid_with_pending($pending, $processing), 0) ?></strong><em>Send once at day end. Unpaid for a full week suspends the app.</em><?= merchant_pending_approval_note($processing, $pending) ?></div>
         </div>
         <div class="col-6 col-lg-3">
-            <div class="ops-stat"><span>Pending · Admin approve karega</span><strong>Rs. <?= number_format($processing, 0) ?></strong><em>Screenshot bhej diya, approval baqi</em></div>
+            <div class="ops-stat"><span><span class="d-lg-none">Waiting approval</span><span class="d-none d-lg-inline">Pending · Admin approve karega</span></span><strong>Rs. <?= number_format($processing, 0) ?></strong><em>Screenshot bhej diya, approval baqi</em></div>
         </div>
         <div class="col-6 col-lg-3">
             <div class="ops-stat"><span>Released</span><strong>Rs. <?= number_format($released, 0) ?></strong><em>In customer wallets</em></div>
@@ -100,7 +100,7 @@ $placement = $placement ?? [];
 
 <?php if ($approved && ! empty($desk)): ?>
     <?php $deskMonth = $desk['month'] ?? []; $deskOpen = $desk['open'] ?? []; $deskDays = (int) ($desk['days_left'] ?? 0); ?>
-    <div class="command-panel p-4 mb-4 d-flex flex-wrap justify-content-between align-items-center gap-3">
+    <div class="command-panel p-4 mb-4 d-flex flex-wrap justify-content-between align-items-center gap-3 hub-phone-hide">
         <div>
             <div class="small text-uppercase fw-bold text-muted" style="letter-spacing:.12em;"><?= esc($desk['month_label'] ?? '') ?></div>
             <h5 class="fw-bold mb-1">Send today’s benefit once at day end</h5>
@@ -108,7 +108,7 @@ $placement = $placement ?? [];
         </div>
         <a class="btn btn-outline-dark rounded-pill" href="<?= merchant_url('desk') ?>">Open bill desk</a>
     </div>
-    <div class="row g-3 mb-4">
+    <div class="row g-3 mb-4 hub-phone-hide">
         <div class="col-6 col-lg-3"><div class="kpi-tile gold h-100"><span>New customers</span><strong><?= (int) ($deskMonth['fresh'] ?? 0) ?></strong><em>First visit this month</em></div></div>
         <div class="col-6 col-lg-3"><div class="kpi-tile h-100"><span>Came back</span><strong><?= (int) ($deskMonth['returning'] ?? 0) ?></strong><em>More than one visit</em></div></div>
     </div>
@@ -122,9 +122,11 @@ $placement = $placement ?? [];
     </div>
 <?php endif; ?>
 
+<div class="hub-phone-hide">
 <?= view('partials/merchant_card_uses', ['shop' => $shop]) ?>
+</div>
 
-<div class="row g-3 mb-4">
+<div class="row g-3 mb-4 hub-phone-hide">
     <div class="col-6 col-xl">
         <div class="kpi-tile h-100"><span>All sales</span><strong>Rs. <?= number_format((float) ($s['sales'] ?? 0), 0) ?></strong><em><?= $visits ?> visits</em></div>
     </div>
@@ -143,7 +145,7 @@ $placement = $placement ?? [];
 </div>
 
 <div class="row g-4 mb-4">
-    <div class="col-xl-7">
+    <div class="col-xl-7 hub-phone-hide">
         <div class="command-panel p-4 h-100">
             <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
                 <div>
@@ -183,6 +185,7 @@ $placement = $placement ?? [];
     <div class="col-xl-5">
         <div class="command-panel p-4 h-100">
             <?php if (! empty($merchantCard['pan'])): ?>
+            <div class="hub-phone-hide">
                 <?php
                 $plastic = $merchantCard;
                 $plastic['program_mark'] = merchant_program_mark($shop['program_tier'] ?? 'solqam');
@@ -197,8 +200,9 @@ $placement = $placement ?? [];
                 <?php if (! empty($shop['category_code'])): ?>
                     <div class="small text-muted text-center mt-2 mb-3">Type <?= esc($shop['category_code']) ?> · <?= esc($shop['category'] ?? '') ?></div>
                 <?php endif; ?>
+            </div>
             <?php endif; ?>
-            <h6 class="fw-bold mb-2">FIFO queue</h6>
+            <h6 class="fw-bold mb-2">Who to pay first</h6>
             <?php if (empty($fifo)): ?>
                 <p class="text-muted small mb-0">No unpaid visits. Next scan will appear here.</p>
             <?php else: ?>
@@ -207,7 +211,7 @@ $placement = $placement ?? [];
                         <div class="d-flex justify-content-between align-items-center border rounded-4 px-3 py-2">
                             <div>
                                 <div class="small text-muted">#<?= $i + 1 ?> · <?= esc($q['customer_name'] ?? 'Customer') ?></div>
-                                <div class="font-monospace small"><?= esc(merchant_scan_pan($q)) ?></div>
+                                <div class="font-monospace small hub-phone-hide"><?= esc(merchant_scan_pan($q)) ?></div>
                             </div>
                             <div class="fw-bold text-danger">Rs. <?= number_format((float) ($q['remaining'] ?? $q['unpaid'] ?? $q['credit_amount'] ?? 0), 0) ?></div>
                         </div>
@@ -225,7 +229,7 @@ $placement = $placement ?? [];
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
         <div>
             <h5 class="fw-bold mb-0">Credits given to customers</h5>
-            <small class="text-muted">One row per customer. Unpaid is still owed. Payments go to the earliest visit first.</small>
+            <small class="text-muted hub-phone-hide">One row per customer. Unpaid is still owed. Payments go to the earliest visit first.</small>
         </div>
         <?php if ($approved && $pending > 0): ?>
             <a class="btn btn-solqam rounded-pill" href="<?= merchant_url('credits') ?>">Pay all unpaid · Rs. <?= number_format($pending, 0) ?></a>
@@ -236,7 +240,7 @@ $placement = $placement ?? [];
     <?= view('partials/merchant_customer_credits', ['customers' => $customers ?? [], 'showPayHint' => $approved, 'compact' => true]) ?>
 </div>
 
-<div class="command-panel p-4">
+<div class="command-panel p-4 hub-phone-hide">
     <div class="d-flex justify-content-between align-items-center mb-3">
         <h5 class="fw-bold mb-0">Recent card sales</h5>
         <?php if ($approved): ?><a class="small" href="<?= merchant_url('credits') ?>">All receipts</a><?php endif; ?>
@@ -268,7 +272,7 @@ $placement = $placement ?? [];
 <div class="command-panel p-4 mt-4 d-flex flex-wrap justify-content-between align-items-center gap-3">
     <div>
         <h5 class="fw-bold mb-1">Change category</h5>
-        <p class="small text-muted mb-0">You start as Solqam Merchant at 5%. Open the category page to see Silver Solqam Merchant, Gold Solqam Merchant, Diamond Solqam Merchant, and Platinum Solqam Merchant, then apply. Admin confirms on WhatsApp and sets the benefit from 2% to 5%.</p>
+        <p class="small text-muted mb-0 hub-phone-hide">You start as Solqam Merchant at 5%. Open the category page to see Silver Solqam Merchant, Gold Solqam Merchant, Diamond Solqam Merchant, and Platinum Solqam Merchant, then apply. Admin confirms on WhatsApp and sets the benefit from 2% to 5%.</p>
     </div>
     <a class="btn btn-solqam rounded-pill px-4" href="<?= merchant_url('tier-upgrade') ?>">Open categories</a>
 </div>

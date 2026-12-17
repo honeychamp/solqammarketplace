@@ -240,9 +240,9 @@ class ProductModel extends Model
                     $builder->orderBy('products.id', 'DESC');
                 break;
             default:
-                    if ($this->productsHas('is_sponsored')) {
-                        $builder->orderBy('products.is_sponsored', 'DESC');
-                    }
+                if ($this->productsHas('sold_count')) {
+                    $builder->orderBy('products.sold_count', 'DESC');
+                }
                 $builder->orderBy('products.id', 'DESC');
                 break;
             }

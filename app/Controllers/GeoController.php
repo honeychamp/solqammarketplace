@@ -13,4 +13,17 @@ class GeoController extends BaseController
 
         return $this->response->setJSON(SolqamGeoCatalog::citiesForDivision($divisionCode));
     }
+
+    public function pin()
+    {
+        $address = trim((string) $this->request->getGet('address'));
+        $found   = merchant_geocode_address(
+            $address,
+            (string) $this->request->getGet('area'),
+            (string) $this->request->getGet('city'),
+            ''
+        );
+
+        return $this->response->setJSON($found);
+    }
 }

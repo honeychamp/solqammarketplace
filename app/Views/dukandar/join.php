@@ -31,7 +31,7 @@
                                 'categorySelect' => 'join_category',
                             ]) ?>
                         </div>
-                        <div class="col-md-6"><label class="form-label small fw-semibold">Area</label><input class="form-control" name="area" value="<?= esc(old('area')) ?>"></div>
+                        <div class="col-md-6"><label class="form-label small fw-semibold">Area</label><input class="form-control" name="area" id="join_area" value="<?= esc(old('area')) ?>"></div>
                         <div class="col-md-6"><label class="form-label small fw-semibold">WhatsApp (11 digits)</label><input class="form-control font-monospace" type="tel" name="whatsapp" value="<?= esc(old('whatsapp')) ?>" placeholder="03XXXXXXXXX" maxlength="11" inputmode="numeric" pattern="[0-9]{11}" oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 11);"></div>
                         <div class="col-md-6"><label class="form-label small fw-semibold">Opening hours</label><input class="form-control" name="opening_hours" value="<?= esc(old('opening_hours', '10:00 AM – 10:00 PM')) ?>" placeholder="10:00 AM – 10:00 PM"></div>
                         <div class="col-md-6">
@@ -50,8 +50,14 @@
                             'wrap'     => false,
                         ]) ?>
                         <div class="col-12"><?= view('partials/merchant_shop_gallery', ['idPrefix' => 'join']) ?></div>
-                        <div class="col-12"><label class="form-label small fw-semibold">Complete address <span class="text-danger">*</span></label><textarea name="address" class="form-control" rows="2" required><?= esc(old('address')) ?></textarea></div>
-                        <div class="col-12"><?= view('partials/merchant_shop_location', ['idPrefix' => 'join', 'required' => true]) ?></div>
+                        <div class="col-12"><label class="form-label small fw-semibold">Complete address <span class="text-danger">*</span></label><textarea name="address" id="join_address" class="form-control" rows="2" required><?= esc(old('address')) ?></textarea></div>
+                        <div class="col-12"><?= view('partials/merchant_shop_location', [
+                            'idPrefix'     => 'join',
+                            'required'     => true,
+                            'addressField' => 'join_address',
+                            'areaField'    => 'join_area',
+                            'cityField'    => 'join_city',
+                        ]) ?></div>
                     </div>
                     <button class="btn btn-solqam rounded-pill mt-4 px-4" type="submit">Submit merchant shop for approval</button>
                     <a class="btn btn-link" href="<?= site_url('merchant') ?>">Read Merchant Program</a>

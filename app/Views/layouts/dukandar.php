@@ -10,7 +10,7 @@
     <link rel="stylesheet" href="<?= base_url('assets/css/solqam-premium.css') ?>?v=20261212k">
     <link rel="stylesheet" href="<?= base_url('assets/css/solqam-card.css') ?>?v=20261210c">
     <link rel="stylesheet" href="<?= base_url('assets/css/solqam-merchant-program.css') ?>?v=20261212c">
-    <link rel="stylesheet" href="<?= base_url('assets/css/solqam-responsive.css') ?>?v=20261113t">
+    <link rel="stylesheet" href="<?= base_url('assets/css/solqam-responsive.css') ?>?v=20261216b">
 </head>
 <body class="hub-app seller-hub dukandar-hub">
 <?php
@@ -82,7 +82,9 @@ $key = merchant_hub_key();
             </div>
         </header>
         <div class="hub-content flex-grow-1">
+            <div class="hub-phone-hide">
             <?= view('partials/merchant_tier_banner') ?>
+            </div>
             <?php if ((int) session()->get('user.payment_blocked') === 1): ?>
                 <div class="alert alert-danger rounded-4">
                     App is suspended. Benefit has been unpaid for a full week.

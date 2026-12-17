@@ -27,7 +27,7 @@
             'idPrefix' => 'profile',
             'wrap'     => false,
         ]) ?>
-        <div class="col-md-4"><label class="form-label small">Area / landmark</label><input class="form-control" name="area" value="<?= esc($p['area'] ?? '') ?>"></div>
+        <div class="col-md-4"><label class="form-label small">Area / landmark</label><input class="form-control" name="area" id="profile_area" value="<?= esc($p['area'] ?? '') ?>"></div>
         <div class="col-md-4">
             <label class="form-label small">Type of business</label>
             <div class="form-text mb-1">Last 3 digits of your merchant card. Every shop of this type in Pakistan shares this code.</div>
@@ -38,14 +38,17 @@
                 <?php endforeach; ?>
             </select>
         </div>
-        <div class="col-12"><label class="form-label small">Complete address</label><textarea class="form-control" name="address" rows="2"><?= esc($p['address'] ?? '') ?></textarea></div>
+        <div class="col-12"><label class="form-label small">Complete address</label><textarea class="form-control" name="address" id="profile_address" rows="2"><?= esc($p['address'] ?? '') ?></textarea></div>
         <div class="col-12">
             <?= view('partials/merchant_shop_location', [
-                'idPrefix'    => 'profile',
-                'required'    => true,
-                'lat'         => $p['lat'] ?? '',
-                'lng'         => $p['lng'] ?? '',
-                'locationUrl' => $p['location_url'] ?? '',
+                'idPrefix'     => 'profile',
+                'required'     => true,
+                'lat'          => $p['lat'] ?? '',
+                'lng'          => $p['lng'] ?? '',
+                'locationUrl'  => $p['location_url'] ?? '',
+                'addressField' => 'profile_address',
+                'areaField'    => 'profile_area',
+                'cityField'    => 'profile_city',
             ]) ?>
             <?php $maps = merchant_maps_url($p); ?>
             <?php if (($p['lat'] ?? '') !== '' || ($p['location_url'] ?? '') !== ''): ?>

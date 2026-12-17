@@ -305,6 +305,30 @@ table { max-width: 100%; }
     .lang-tabs, .nav-tabs { flex-wrap: wrap; }
 }
 
+/* Seller, merchant, and admin phones: keep the action and the main number.
+   Charts, second stat rows, and explanation lines stay on desktop. */
+@media (max-width: 991.98px) {
+    .hub-app .hub-phone-hide,
+    .hub-app .ops-kicker,
+    .hub-app .ops-hero p.text-white-50,
+    .hub-app .ops-live-chip,
+    .hub-app .ops-stat em,
+    .hub-app .ops-stat .small,
+    .hub-app .kpi-tile em,
+    .hub-app .hub-topbar .small.text-uppercase,
+    .hub-app .command-panel > p.small,
+    .hub-app .command-panel > div > p.small,
+    .hub-app .command-panel > div > small.text-muted,
+    .hub-app .mhub-step .small,
+    .hub-app .hub-page-tools {
+        display: none !important;
+    }
+    .hub-app .ops-hero .btn {
+        padding-top: .45rem;
+        padding-bottom: .45rem;
+    }
+}
+
 /* Print still usable */
 @media print {
     .solqam-tabbar, .hub-nav-toggle, .hub-nav-backdrop { display: none !important; }

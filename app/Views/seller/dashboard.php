@@ -27,7 +27,7 @@ $greet = $hour < 12 ? 'Good morning' : ($hour < 17 ? 'Good afternoon' : 'Good ev
         <div class="d-flex flex-wrap gap-2">
             <div class="ops-live-chip"><span class="ops-dot"></span> Store online</div>
             <a href="<?= site_url('seller/products/create') ?>" class="btn rounded-pill px-3 text-white" style="background:linear-gradient(135deg,#F0142F,#cc0e24);">Add product</a>
-            <a href="<?= site_url('seller/performance') ?>" class="btn rounded-pill px-3 fw-bold" style="background:#F59E0B;color:#0F172A;">SKU ranking</a>
+            <a href="<?= site_url('seller/performance') ?>" class="btn rounded-pill px-3 fw-bold hub-phone-hide" style="background:#F59E0B;color:#0F172A;">SKU ranking</a>
             <a href="#hub-orders" class="btn btn-light rounded-pill px-3">Fulfill</a>
         </div>
     </div>
@@ -46,10 +46,12 @@ $greet = $hour < 12 ? 'Good morning' : ($hour < 17 ? 'Good afternoon' : 'Good ev
         </div>
     </div>
 </div>
+<div class="hub-phone-hide">
 <?= view('partials/buyer_signal_strip', [
     'buyerSignal' => $buyerSignal ?? [],
     'ordersUrl'   => site_url('seller/orders'),
 ]) ?>
+</div>
 <?php $dueSummary = $dueSummary ?? []; if ((float) ($dueSummary['unpaid'] ?? 0) > 0): ?>
 <div class="alert alert-warning rounded-4 border-0 mb-4">
     <strong>Pay Solqam:</strong> Commission is due after confirm. Unpaid now: Rs. <?= number_format((float) $dueSummary['unpaid'], 0) ?>
@@ -60,7 +62,7 @@ $greet = $hour < 12 ? 'Good morning' : ($hour < 17 ? 'Good afternoon' : 'Good ev
 </div>
 <?php endif; ?>
 
-<div class="row g-3 mb-4">
+<div class="row g-3 mb-4 hub-phone-hide">
     <div class="col-6 col-xl">
         <div class="kpi-tile h-100"><span>Gross merchandise</span><strong>Rs. <?= number_format($totalSales, 0) ?></strong></div>
     </div>
@@ -81,7 +83,7 @@ $greet = $hour < 12 ? 'Good morning' : ($hour < 17 ? 'Good afternoon' : 'Good ev
     </div>
 </div>
 
-<div class="row g-4 mb-4">
+<div class="row g-4 mb-4 hub-phone-hide">
     <div class="col-xl-7">
         <div class="command-panel p-4 h-100">
             <div class="d-flex justify-content-between align-items-center mb-3">
@@ -105,7 +107,7 @@ $greet = $hour < 12 ? 'Good morning' : ($hour < 17 ? 'Good afternoon' : 'Good ev
     </div>
 </div>
 
-<div class="row g-4 mb-4">
+<div class="row g-4 mb-4 hub-phone-hide">
     <div class="col-lg-7">
         <div class="command-panel p-4 h-100">
             <div class="d-flex justify-content-between mb-3">
@@ -269,7 +271,7 @@ $greet = $hour < 12 ? 'Good morning' : ($hour < 17 ? 'Good afternoon' : 'Good ev
                 <?php endforeach; ?>
             <?php endif; ?>
         </div>
-        <div class="command-panel p-4" id="hub-payouts">
+        <div class="command-panel p-4 hub-phone-hide" id="hub-payouts">
             <h5 class="fw-bold mb-3">Recent payouts</h5>
             <?php if (empty($payouts)): ?>
                 <p class="text-muted small mb-0">Payouts appear after paid / delivered orders.</p>

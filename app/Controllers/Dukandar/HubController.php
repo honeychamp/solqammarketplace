@@ -83,10 +83,14 @@ class HubController extends BaseController
                 if ($bizYear === null) {
                     return redirect()->back()->withInput()->with('error', 'Select the year this business started.');
                 }
-                $location = merchant_read_location(
+                $location = merchant_location_for_shop(
                     $this->request->getPost('lat'),
                     $this->request->getPost('lng'),
                     $this->request->getPost('location_url'),
+                    (string) $this->request->getPost('address'),
+                    (string) $this->request->getPost('area'),
+                    (string) ($geo['city_name'] ?? $this->request->getPost('city')),
+                    (string) ($geo['province_name'] ?? $this->request->getPost('province')),
                     true
                 );
                 if ($location['error']) {

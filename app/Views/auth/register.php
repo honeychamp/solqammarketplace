@@ -118,7 +118,7 @@ $registerLead = $defaultRole === 'seller'
                             </div>
 
                             <button type="submit" id="customerSubmitBtn" class="btn btn-sol-primary w-100 py-2.5 rounded-pill fw-bold shadow-sm">
-                                Create Customer Account &amp; Verify Email OTP <i class="bi bi-arrow-right ms-1"></i>
+                                Create Customer Account <i class="bi bi-arrow-right ms-1"></i>
                             </button>
                         </form>
                     </div>
@@ -202,7 +202,7 @@ $registerLead = $defaultRole === 'seller'
                             </div>
 
                             <button type="submit" id="sellerSubmitBtn" class="btn btn-sol-primary w-100 py-2.5 rounded-pill fw-bold shadow-sm">
-                                Register Seller Account &amp; Verify Email OTP <i class="bi bi-arrow-right ms-1"></i>
+                                Register Seller Account <i class="bi bi-arrow-right ms-1"></i>
                             </button>
                         </form>
                     </div>
@@ -292,7 +292,13 @@ $registerLead = $defaultRole === 'seller'
                                 <label class="form-label fw-semibold small text-muted">Complete Shop Address <span class="text-danger">*</span></label>
                                 <textarea name="address" id="dukandar_address" class="form-control<?= $invalid('address') ?>" rows="2" placeholder="Street, mohalla, nearest landmark" required><?= register_keep('address') ?></textarea>
                             </div>
-                            <?= view('partials/merchant_shop_location', ['idPrefix' => 'dukandar', 'required' => true]) ?>
+                            <?= view('partials/merchant_shop_location', [
+                                'idPrefix'     => 'dukandar',
+                                'required'     => true,
+                                'addressField' => 'dukandar_address',
+                                'areaField'    => 'dukandar_area',
+                                'cityField'    => 'dukandar_city',
+                            ]) ?>
 
                             <?= view('partials/merchant_shop_gallery', ['idPrefix' => 'dukandar']) ?>
 
@@ -314,7 +320,7 @@ $registerLead = $defaultRole === 'seller'
                             </div>
 
                             <button type="submit" id="dukandarSubmitBtn" class="btn btn-sol-primary w-100 py-2.5 rounded-pill fw-bold shadow-sm">
-                                Register Merchant Account &amp; Verify Email OTP <i class="bi bi-arrow-right ms-1"></i>
+                                Register Merchant Account <i class="bi bi-arrow-right ms-1"></i>
                             </button>
                         </form>
                     </div>
@@ -633,7 +639,7 @@ function validateDukandarForm(e) {
     const hasPin = locLat && locLng && locLat.value.trim() !== '' && locLng.value.trim() !== '';
     const hasLink = locUrl && /google\.|maps\.app\.goo\.gl|goo\.gl\/maps/i.test(locUrl.value.trim());
     if (!hasPin && !hasLink) {
-        errors.push("Shop location is required. Use your current location or paste a Google Maps link.");
+        errors.push("Enter the complete shop address so the map pin and link can be filled.");
         if (locUrl) locUrl.classList.add('is-invalid');
     }
 

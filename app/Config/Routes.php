@@ -37,6 +37,7 @@ $routes->post('card/pin', 'Customer\CardController::pin', ['filter' => 'auth']);
 $routes->post('card/cvv', 'Customer\CardController::rotateCvv', ['filter' => 'auth']);
 $routes->get('card', 'Customer\CardController::index');
 $routes->get('geo/cities/(:segment)', 'GeoController::cities/$1');
+$routes->get('geo/pin', 'GeoController::pin');
 $routes->get('merchant', 'Customer\MerchantProgramController::index');
 $routes->get('merchant/categories', 'Customer\MerchantProgramController::categories');
 $routes->get('merchant/how-it-works', 'Customer\MerchantProgramController::howItWorks');

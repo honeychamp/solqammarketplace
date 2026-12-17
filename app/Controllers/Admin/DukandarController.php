@@ -242,10 +242,14 @@ class DukandarController extends BaseController
         if (! $shop) {
             return redirect()->to(merchant_admin_url())->with('error', 'Merchant not found.');
         }
-        $location = merchant_read_location(
+        $location = merchant_location_for_shop(
             $this->request->getPost('lat'),
             $this->request->getPost('lng'),
             $this->request->getPost('location_url'),
+            (string) $this->request->getPost('address'),
+            (string) $this->request->getPost('area'),
+            (string) $this->request->getPost('city'),
+            (string) $this->request->getPost('province'),
             true
         );
         if ($location['error']) {

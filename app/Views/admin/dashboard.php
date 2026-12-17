@@ -29,9 +29,9 @@ $pipeTotal = max(1, array_sum($statusCounts ?? []));
         </div>
         <div class="d-flex flex-wrap gap-2">
             <div class="ops-live-chip"><span class="ops-dot"></span> Systems live</div>
-            <a href="<?= site_url('admin/reports') ?>" class="btn rounded-pill px-3 text-white" style="background:linear-gradient(135deg,#F0142F,#cc0e24);">Full analytics</a>
-            <a href="<?= site_url('admin/orders') ?>" class="btn btn-light rounded-pill px-3">Order monitor</a>
-            <a href="<?= site_url('admin/my-products/create') ?>" class="btn rounded-pill px-3 fw-bold" style="background:#F59E0B;color:#0F172A;">List SKU</a>
+            <a href="<?= site_url('admin/reports') ?>" class="btn rounded-pill px-3 text-white hub-phone-hide" style="background:linear-gradient(135deg,#F0142F,#cc0e24);">Full analytics</a>
+            <a href="<?= site_url('admin/orders') ?>" class="btn btn-light rounded-pill px-3">Orders</a>
+            <a href="<?= site_url('admin/my-products/create') ?>" class="btn rounded-pill px-3 fw-bold hub-phone-hide" style="background:#F59E0B;color:#0F172A;">List SKU</a>
         </div>
     </div>
     <div class="row g-3 mt-4">
@@ -50,12 +50,14 @@ $pipeTotal = max(1, array_sum($statusCounts ?? []));
     </div>
 </div>
 
+<div class="hub-phone-hide">
 <?= view('partials/buyer_signal_strip', [
     'buyerSignal' => $buyerSignal ?? [],
     'ordersUrl'   => site_url('admin/orders'),
 ]) ?>
+</div>
 
-<div class="row g-3 mb-4">
+<div class="row g-3 mb-4 hub-phone-hide">
     <div class="col-6 col-xl">
         <div class="kpi-tile h-100"><span>Lifetime GMV</span><strong>Rs. <?= number_format($totalGmv, 0) ?></strong></div>
     </div>
@@ -81,7 +83,7 @@ $pipeTotal = max(1, array_sum($statusCounts ?? []));
     </div>
 </div>
 
-<div class="row g-4 mb-4">
+<div class="row g-4 mb-4 hub-phone-hide">
     <div class="col-xl-7">
         <div class="command-panel p-4 h-100">
             <div class="d-flex justify-content-between align-items-center mb-3">
@@ -130,7 +132,7 @@ $pipeTotal = max(1, array_sum($statusCounts ?? []));
 </div>
 
 <div class="row g-4 mb-4">
-    <div class="col-lg-7">
+    <div class="col-lg-7 hub-phone-hide">
         <div class="command-panel p-4 h-100">
             <div class="d-flex justify-content-between mb-3">
                 <h5 class="fw-bold mb-0">Top moving SKUs</h5>
@@ -205,7 +207,7 @@ $pipeTotal = max(1, array_sum($statusCounts ?? []));
             <?php endif; ?>
         </div>
 
-        <div class="command-panel p-4 mb-4" id="hub-products">
+        <div class="command-panel p-4 mb-4 hub-phone-hide" id="hub-products">
             <h5 class="fw-bold mb-3">Catalog moderation</h5>
             <?php if (empty($moderationProducts)): ?>
                 <p class="text-muted mb-0">No listings yet.</p>
@@ -324,7 +326,7 @@ $pipeTotal = max(1, array_sum($statusCounts ?? []));
             <?php endif; ?>
         </div>
 
-        <div class="command-panel p-4" id="hub-commission">
+        <div class="command-panel p-4 hub-phone-hide" id="hub-commission">
             <h5 class="fw-bold mb-3">Seller commission by category</h5>
             <p class="small text-muted">Cut follows the product’s category. Your own SKUs stay at 0%.</p>
             <?php foreach (($categoryRates ?? []) as $crow): ?>

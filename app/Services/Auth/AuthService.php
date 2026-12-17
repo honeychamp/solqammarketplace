@@ -29,9 +29,9 @@ class AuthService
     }
 
     /**
-     * Register a new Customer. Creates unverified customer and generates OTP.
+     * Register a new Customer. The account can sign in immediately.
      */
-    public function registerCustomer(array $data): array
+    public function registerCustomer(array $data, bool $sendWelcome = true): array
     {
         $this->db->transStart();
 
@@ -49,7 +49,7 @@ class AuthService
                 'phone'         => $data['phone'],
                 'password_hash' => password_hash($data['password'], PASSWORD_BCRYPT),
                 'api_token'     => $apiToken,
-                'is_verified'   => 0,
+                'is_verified'   => 1,
                 'city'           => $data['city'] ?? null,
                 'province'       => $data['province'] ?? null,
                 'division_code'  => $data['division_code'] ?? null,
@@ -64,7 +64,7 @@ class AuthService
                 'password_hash' => password_hash($data['password'], PASSWORD_BCRYPT),
                 'role'          => 'customer',
                 'status'        => 'active',
-                'is_verified'   => 0, // Requires OTP verification
+                'is_verified'   => 1,
                 'api_token'     => $apiToken,
                 'city'           => $data['city'] ?? null,
                 'province'       => $data['province'] ?? null,
@@ -83,17 +83,18 @@ class AuthService
 
         $this->db->transComplete();
 
-        $otp = $this->otpService->generateOtp($data['phone'], 'signup', $data['email'] ?? null);
+        if ($sendWelcome) {
+            $this->sendAccountReadyMail((int) $userId, 'customer');
+        }
 
         return [
             'user_id' => $userId,
             'phone'   => $data['phone'],
-            'otp'     => $otp,
         ];
     }
 
     /**
-     * Register a new Seller. Creates unverified & pending seller and profile, and generates OTP.
+     * Register a new Seller. The store stays pending until Admin approves it.
      */
     public function registerSeller(array $userData, array $sellerData): array
     {
@@ -107,8 +108,8 @@ class AuthService
             'phone'         => $userData['phone'],
             'password_hash' => password_hash($userData['password'], PASSWORD_BCRYPT),
             'role'          => 'seller',
-            'status'        => 'active', // Can sign in; store stays pending until admin approval
-            'is_verified'   => 0,
+            'status'        => 'active',
+            'is_verified'   => 1,
             'api_token'     => $apiToken,
             'city'           => $sellerData['city'] ?? ($userData['city'] ?? null),
             'province'       => $userData['province'] ?? ($sellerData['province'] ?? null),
@@ -139,12 +140,11 @@ class AuthService
 
         $this->db->transComplete();
 
-        $otp = $this->otpService->generateOtp($userData['phone'], 'signup', $userData['email'] ?? null);
+        $this->sendAccountReadyMail((int) $userId, 'seller');
 
         return [
             'user_id' => $userId,
             'phone'   => $userData['phone'],
-            'otp'     => $otp,
         ];
     }
 
@@ -153,10 +153,25 @@ class AuthService
      */
     public function registerDukandar(array $userData, array $shopData): array
     {
-        $result = $this->registerCustomer($userData);
+        $result = $this->registerCustomer($userData, false);
         (new \App\Services\Card\CardNetworkService())->upsertProfile((int) $result['user_id'], $shopData);
+        $this->sendAccountReadyMail((int) $result['user_id'], 'merchant');
 
         return $result;
+    }
+
+    /** Account-created email. Signup no longer sends a code. */
+    protected function sendAccountReadyMail(int $userId, string $kind): void
+    {
+        $user = $this->userModel->find($userId);
+        if (! $user) {
+            return;
+        }
+        try {
+            \App\Services\Mail\MailService::sendAccountCreated($user, $kind);
+        } catch (\Throwable $e) {
+            log_message('error', 'Account email failed: ' . $e->getMessage());
+        }
     }
 
     /**
